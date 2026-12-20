@@ -1,0 +1,2 @@
+local library = os.getenv("SWICUI_DIR") or "../SwicUI"
+dofile(library.."/tests/coverage.lua")("LeashViolation", {"tests/run.lua"})

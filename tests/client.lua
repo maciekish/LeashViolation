@@ -1,0 +1,86 @@
+-- Replay unit snapshots using the released SwicUI widget code and frame mock.
+local library = os.getenv("SWICUI_DIR") or "../SwicUI"
+local wow = dofile(library.."/tests/wow.lua")
+local Frame = getmetatable(UIParent).__index
+local sim = {wow = wow, clock = 0, kind = "party", warnings = {}, sounds = 0, secret = {}}
+local units = {player = {player = true}, party1 = {player = true}, pet = {name = "Biscuit", player = true}}
+sim.units = units
+local listeners = {}
+function Frame:RegisterEvent(event) listeners[event] = self end
+function sim.fire(event, unit)
+    assert(listeners[event], "Not registered: "..event):Fire("OnEvent", event, unit)
+end
+function sim.tick(seconds)
+    sim.clock = sim.clock + (seconds or .2)
+    if sim.timer then sim.timer() end
+end
+C_Timer = {}
+function C_Timer.NewTicker(delay, callback)
+    assert(not sim.timer and delay == .2)
+    sim.timer = callback
+    return {Cancel = function() sim.timer = nil end}
+end
+local function get(unit)
+    if units[unit] then return units[unit] end
+    local base = unit:match("^(.+)target$")
+    local victim = units[base] and units[base].victim
+    if victim == sim.secret then return sim.secret end
+    return units[victim]
+end
+function GetTime() return sim.clock end
+function time() return 1797794000 + math.floor(sim.clock) end
+date = os.date
+function IsInInstance() return sim.kind ~= "none", sim.kind end
+function UnitExists(unit) return get(unit) ~= nil end
+function UnitName(unit) return get(unit).name end
+function UnitGUID(unit) return get(unit).id end
+function UnitAffectingCombat(unit) return get(unit).combat end
+function UnitCanAttack(_, unit) return not get(unit).friendly end
+function UnitPlayerControlled(unit) return get(unit).player end
+function UnitIsDeadOrGhost(unit) return get(unit).dead end
+function UnitIsUnit(a, b)
+    if get(a) == sim.secret then return sim.secret end
+    return get(a) == get(b)
+end
+function UnitThreatSituation(ally, unit)
+    local threat = get(unit).threat
+    return threat and threat[ally]
+end
+function issecretvalue(v) return v == sim.secret end
+SOUNDKIT = {RAID_WARNING = 8959}
+function PlaySound(kit)
+    assert(kit == SOUNDKIT.RAID_WARNING)
+    sim.sounds = sim.sounds + 1
+end
+RaidWarningFrame = {}
+function RaidWarningFrame:AddMessage(text, color, seconds)
+    assert(color.r and seconds > 0)
+    table.insert(sim.warnings, text)
+end
+function sim.plate(index, data)
+    local unit = "nameplate"..index
+    if units[unit] then sim.fire("NAME_PLATE_UNIT_REMOVED", unit) end
+    units[unit] = data
+    if data then sim.fire("NAME_PLATE_UNIT_ADDED", unit) end
+    return data
+end
+function sim.start()
+    units.player.combat = true
+    sim.fire("PLAYER_REGEN_DISABLED")
+end
+function sim.stop()
+    units.player.combat = false
+    sim.fire("PLAYER_REGEN_ENABLED")
+    assert(not sim.timer)
+end
+function sim.load()
+    wow.reset()
+    listeners = {}
+    SlashCmdList = {}
+    wow.loadAddon(library.."/SwicUI", "SwicUI")
+    wow.loadAddon(os.getenv("LEASH_DIR") or "LeashViolation", "LeashViolation")
+    sim.fire("PLAYER_LOGIN")
+    sim.fire("PLAYER_ENTERING_WORLD")
+end
+sim.load()
+return sim
