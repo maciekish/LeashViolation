@@ -47,10 +47,18 @@ function UnitThreatSituation(ally, unit)
     return threat and threat[ally]
 end
 function issecretvalue(v) return v == sim.secret end
-SOUNDKIT = {RAID_WARNING = 8959}
+UnitClass = UnitClass or function() return "Hunter", "HUNTER" end
+SOUNDKIT = {RAID_WARNING=8959, RAID_BOSS_EMOTE_WARNING=12197, READY_CHECK=8960,
+            MAP_PING=3175, ALARM_CLOCK_WARNING_1=18871, PVP_THROUGH_QUEUE=8459}
 function PlaySound(kit)
-    assert(kit == SOUNDKIT.RAID_WARNING)
+    assert(type(kit) == "number")
+    sim.lastKit = kit
     sim.sounds = sim.sounds + 1
+    return true, sim.sounds
+end
+function StopSound(handle)
+    assert(handle and handle <= sim.sounds)
+    sim.stopped = handle
 end
 RaidWarningFrame = {}
 function RaidWarningFrame:AddMessage(text, color, seconds)

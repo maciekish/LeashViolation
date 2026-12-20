@@ -1,0 +1,128 @@
+-- Start with a character saved by the original local build.
+local oldPull = {at=1797794000, pet="Biscuit", mobs={"Defias Watchman", "Defias Evoker"}}
+LeashViolationDB = {history={oldPull}, enabled={drawer=false}, scalePercent=85, theme="HUNTER", x=27, y=-42}
+local class = "HUNTER"
+function UnitClass() return "Hunter", class end
+local sim = dofile("tests/client.lua")
+local wow, db = sim.wow, LeashViolationDB
+local main = LeashViolationPanel
+local function find(test)
+    for _, f in ipairs(wow.frames) do
+        if f:IsVisible() and test(f) then return f end
+    end
+end
+local function label(s) return find(function(f) return f.text == s end) end
+local function nav(key) wow.find(function(f) return f.navKey == key end):Click() end
+local function row(key) return wow.find(function(f) return f.data and f.data.key == key end) end
+local function slider()
+    return wow.find(function(f) return f:GetScript("OnMouseDown") and f:GetWidth() > 100 end)
+end
+
+SlashCmdList.LEASHVIOLATION()
+assert(not label("Scale"), "Scale belongs in Settings, not the history")
+assert(not main.foot:IsShown() and label("Defias Watchman"))
+assert(main:GetScale()==.85 and db.x==27 and db.y==-42)
+wow.find(function(f) return f.tip=="Settings" end):Click()
+local settings = LeashViolationSettingsPanel
+assert(settings:IsShown() and main:IsShown() and label("Scale"))
+assert(slider():GetParent():GetParent()==settings.foot)
+local s = slider()
+wow.mouse(s:GetRight()*s:GetEffectiveScale(),0,true)
+s:Fire("OnMouseDown","LeftButton")
+s:Fire("OnMouseUp","LeftButton")
+assert(db.scalePercent==125 and main:GetScale()==1.25 and settings:GetScale()==1.25)
+s:Fire("OnMouseDown","RightButton")
+assert(db.scalePercent==75 and main:GetScale()==.75 and settings:GetScale()==.75)
+assert(db.x==27 and db.settingsPosition.anchor=="CENTER")
+print("PASS: original history and position, gear and settings-only shared scale")
+
+nav("Theme")
+local count = 0
+for _, theme in ipairs(SwicUI.themes) do
+    local card = row(theme.id)
+    assert(card.clean:IsShown() and card.art:IsShown())
+    for _, art in ipairs({false,true}) do
+        local chosen = art and SwicUI.variants[theme.id] or theme
+        local cell = art and card.art or card.clean
+        cell:Click()
+        assert(db.theme==chosen.id and main.theme.id==chosen.id and settings.theme.id==chosen.id)
+        assert(card.selection:IsShown()==not art and card.art.selection:IsShown()==art)
+        assert(label("Defias Watchman") and db.history[1]==oldPull)
+        count = count+1
+    end
+end
+assert(count==32)
+local search = wow.find(function(f) return f.kind=="EditBox" end)
+search:SetText("parchment")
+assert(row("parchment").art:IsShown() and not label("Citadel"))
+row("parchment").art:Click()
+assert(db.theme=="parchment:art")
+search:SetText("random nonsense")
+assert(label("No matching settings"))
+search:SetText("")
+row("auto").art:Click()
+assert(db.classTheme and db.theme=="HUNTER:art" and not row("HUNTER").data.on)
+nav("General")
+assert(not row("sound").sample or not row("sound").sample:IsShown())
+assert(row("sound").name.font==settings.theme.fonts.body)
+print("PASS: all 32 live themes, class matching, search and reused rows")
+
+assert(not LeashViolationMinimapButton:IsShown())
+row("minimap"):Click()
+assert(LeashViolationMinimapButton:IsShown())
+row("sound"):Click()
+row("off"):Click()
+nav("General")
+row("test"):Click()
+assert(#sim.warnings==1 and sim.sounds==0 and sim.warnings[1]:find("Test"))
+row("message"):Click()
+row("test"):Click()
+assert(#sim.warnings==1 and sim.sounds==0 and #db.history==1 and db.history[1]==oldPull)
+sim.start()
+sim.tick(2)
+local add = sim.plate(1,{id="extra",name="Defias Cutpurse"})
+add.combat, add.victim = true, "pet"
+sim.tick()
+assert(#db.history==2 and #sim.warnings==1 and sim.sounds==0 and label("Defias Cutpurse"))
+sim.stop()
+nav("Sound")
+for i, choice in ipairs({{"raid",8959},{"boss",12197},{"ready",8960},{"ping",3175},{"alarm",18871},{"queue",8459}}) do
+    row(choice[1]):Click()
+    assert(row(choice[1]).data.on and sim.sounds == i and sim.lastKit == choice[2])
+    assert(#db.history==2 and #sim.warnings==1)
+    if i>1 then assert(sim.stopped==i-1) end
+end
+row("off"):Click()
+assert(sim.stopped==6 and sim.sounds==6)
+row("ping"):Click()
+nav("General")
+row("test"):Click()
+assert(#sim.warnings==1 and sim.sounds==8 and sim.lastKit==3175 and #db.history==2)
+settings:Hide()
+assert(not label("Scale"))
+LeashViolationMinimapButton:Click("LeftButton")
+assert(not main:IsShown())
+LeashViolationMinimapButton:Click("RightButton")
+assert(settings:IsShown() and not main:IsShown())
+settings:Hide()
+class = "WARLOCK"
+sim.load()
+assert(LeashViolationPanel.theme.id=="WARLOCK:art" and db.scalePercent==75 and #db.history==2)
+assert(LeashViolationMinimapButton:IsShown())
+SlashCmdList.LEASHVIOLATION("settings")
+assert(LeashViolationSettingsPanel:IsShown() and not LeashViolationPanel:IsShown())
+assert(not row("message").data.on and row("sound").data.value=="Map ping")
+sim.start()
+sim.tick(2)
+local nextMob = sim.plate(2,{id="patrol",name="Defias Pillager"})
+nextMob.combat, nextMob.victim = true, "pet"
+sim.tick()
+assert(sim.sounds==9 and sim.lastKit==3175 and #sim.warnings==1 and #db.history==3)
+sim.stop()
+nav("Theme")
+row("WARLOCK").clean:Click()
+assert(not db.classTheme and db.theme=="WARLOCK")
+nav("General")
+row("minimap"):Click()
+assert(not LeashViolationMinimapButton:IsShown())
+print("PASS: independent alert toggles, preview without log pollution, minimap and saved preferences")

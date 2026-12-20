@@ -4,6 +4,17 @@ Private WoW: Forever test build. Requires **SwicUI** (tested with 1.9.1).
 Type **/leash** to show or hide the last three possible side pulls for your character.
 Each row shows the mob, pet, date and local time. Hover for the whole pack.
 
+Click the gear or type **/leash settings** for a separate settings window.
+The scale slider there resizes both windows. Drag their headers independently.
+Use **Theme** for the 16 pairs of clean and illustrated styles or choose
+**Match my class**. Clicking either preview applies it immediately.
+
+**Sound** lets you select and preview Raid warning (default), Boss warning,
+Ready check, Map ping, Alarm clock, PvP queue, or Off. **General** has a
+separate on-screen warning switch, a test alert that never changes history,
+and an optional minimap button (left-click for history, right-click for settings).
+Muting both alert channels does not turn off logging. Settings are per character.
+
 During a five-player dungeon fight, a local warning and sound flag an extra
 mob that appears to go for your pet first. Nothing is posted to chat.
 The first second establishes the opening pack, also after a reload or pet
@@ -28,3 +39,5 @@ Keep the SwicUI source checkout next to this one, or set SWICUI_DIR. With Lua
 In a live dungeon, check that the opening pack and a mid-fight target swap
 stay quiet. For a genuine side pull, check the alert, the names and time in
 /leash, then reload and check that the history persists.
+
+Rebuild the original paw texture with `python3 tools/build_badge.py`.
