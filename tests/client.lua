@@ -27,6 +27,11 @@ local function get(unit)
     if victim == sim.secret then return sim.secret end
     return units[victim]
 end
+C_CVar = {GetCVarBool = function(key)
+    assert(key == "nameplateShowEnemies")
+    return true
+end}
+function GetUnitSpeed(unit) return get(unit).speed or 0 end
 function GetTime() return sim.clock end
 function time() return 1797794000 + math.floor(sim.clock) end
 date = os.date

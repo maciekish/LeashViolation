@@ -61,7 +61,8 @@ function addon.login()
     openSettings = addon.settings(db, panel, opts, class)
     SLASH_LEASHVIOLATION1 = "/leash"
     SlashCmdList.LEASHVIOLATION = function(text)
-        open(text and text:lower():match("^%s*settings%s*$") and 2 or nil)
+        local command = (text or ""):lower():match("^%s*(.-)%s*$")
+        if not addon.traceCommand(command) then open(command == "settings" and 2 or nil) end
     end
 end
 

@@ -2,7 +2,7 @@
 ## Title: Leash Violation
 ## Notes: Warns when your pet appears to pull an extra mob during a dungeon fight. /leash
 ## Author: maciekish
-## Version: 0.1.1-local
+## Version: 0.1.2-local
 ## Dependencies: SwicUI
 ## SavedVariablesPerCharacter: LeashViolationDB
 
