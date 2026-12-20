@@ -59,6 +59,14 @@ function addon.login()
     }
     panel = UI.new(opts, db)
     openSettings = addon.settings(db, panel, opts, class)
+    -- SwicUI registers both floating windows for Esc when it creates them.
+    -- Opt out only these two; don't intercept the key or change other addons.
+    for i = #UISpecialFrames, 1, -1 do
+        local name = UISpecialFrames[i]
+        if name == "LeashViolationPanel" or name == "LeashViolationSettingsPanel" then
+            table.remove(UISpecialFrames, i)
+        end
+    end
     SLASH_LEASHVIOLATION1 = "/leash"
     SlashCmdList.LEASHVIOLATION = function(text)
         local command = (text or ""):lower():match("^%s*(.-)%s*$")
