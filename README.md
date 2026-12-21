@@ -2,6 +2,9 @@
 
 Private WoW: Forever test build. Requires **SwicUI** (tested with 1.9.1).
 Type **/leash** to show or hide the last three possible side pulls for your character.
+Use the chevron or count to expand or collapse the drawer. Drag its header to
+any edge to dock it, or into open space to float it. The counter shows how
+many of the three history slots are filled.
 Each row shows the mob, pet, date and local time. Hover for the whole pack.
 
 Click the gear or type **/leash settings** for a separate settings window.

@@ -23,30 +23,41 @@ local function draw()
             icon = "I", color = panel.theme.colors.gold,
         }
     end
-    panel:Restore()
-    local start = panel:Layout(1, false, "Last three side pulls")
+    local before = panel:IsShown() and panel:GetHeight()
+    local transition = panel:Restore()
+    local start = panel:Layout(1, true)
     panel:LayoutSearch(start, false)
     panel.foot:Hide()
     panel:Render({{key = "pulls", rows = rows}}, {
         start = start, compact = true, flat = true, empty = "No side pulls recorded.",
     })
+    if transition then panel:Reveal(transition)
+    elseif before and before~=panel:GetHeight() then panel:Slide(before,panel:GetHeight()) end
+end
+
+local function updateBar(expanded)
+    panel:SetProgress({total=3, missing=3-#db.history,
+        progressTip="Recent side pulls saved (up to three). Click to toggle history."}, expanded)
 end
 
 local function open(index)
     if index == 2 then
         openSettings()
-    elseif index == nil and panel:IsShown() then
-        panel:Hide()
+    elseif panel:IsShown() and not panel:IsClosing() then
+        panel:Slide(panel:GetHeight(),0)
     else
+        local closed = not panel:IsShown()
+        updateBar(true)
         draw()
         panel:Show()
+        if closed then panel:Slide(0,panel:GetHeight()) end
     end
 end
 
 function addon.login()
     LeashViolationDB = LeashViolationDB or {history = {}, enabled = {}, classTheme = true}
     db = LeashViolationDB
-    db.enabled.drawer = false
+    db.enabled.drawer = true
     if db.enabled.minimap == nil then db.enabled.minimap = false end
     local _, class = UnitClass("player")
     if db.classTheme and UI.hasTheme(class) then
@@ -54,16 +65,22 @@ function addon.login()
     end
     local opts = {
         id = "LeashViolation", title = "Leash Violation", tabs = tabs, standalone = true,
-        open = open, select = open, redraw = draw, logo = logo, icon = icon,
+        sideDrawers = true, brand = "Leash Violation", drawerBackground = UI.media.."Skies\\citadel",
+        progressClick = function() open() end,
+        hidden = function() updateBar(false) end,
+        open = open, select = open, logo = logo, icon = icon,
+        redraw = function()
+            if panel.bar.expanded then draw() else panel:Hide() end
+        end,
         minimapTip = "Left-click: history. Right-click: settings.",
     }
     panel = UI.new(opts, db)
     openSettings = addon.settings(db, panel, opts, class)
-    -- SwicUI registers both floating windows for Esc when it creates them.
-    -- Opt out only these two; don't intercept the key or change other addons.
+    updateBar(false)
+    -- Escape never closes the drawer. Keep the settings dialog open too.
     for i = #UISpecialFrames, 1, -1 do
         local name = UISpecialFrames[i]
-        if name == "LeashViolationPanel" or name == "LeashViolationSettingsPanel" then
+        if name == "LeashViolationSettingsPanel" then
             table.remove(UISpecialFrames, i)
         end
     end
@@ -82,5 +99,7 @@ function addon.record(mob, pet, samePack)
         db.history[4] = nil
         addon.alert("Possible pet pull: "..mob.." on "..pet)
     end
-    if panel:IsShown() then draw() end
+    local expanded = panel:IsShown() and not panel:IsClosing()
+    updateBar(expanded)
+    if expanded then draw() end
 end

@@ -117,6 +117,7 @@ assert(#sim.warnings==1 and sim.sounds==8 and sim.lastKit==3175 and #db.history=
 settings:Hide()
 assert(not label("Scale"))
 LeashViolationMinimapButton:Click("LeftButton")
+main:Fire("OnUpdate",1)
 assert(not main:IsShown())
 LeashViolationMinimapButton:Click("RightButton")
 assert(settings:IsShown() and not main:IsShown())
@@ -143,3 +144,32 @@ nav("General")
 row("minimap"):Click()
 assert(not LeashViolationMinimapButton:IsShown())
 print("PASS: independent alert toggles, preview without log pollution, minimap and saved preferences")
+for _,dock in ipairs({"TOP","BOTTOM","LEFT","RIGHT","CENTER"}) do
+    db.drawerAnchor,db.drawerDock,db.drawerX,db.drawerY=dock,dock,0,0
+    db.theme,db.classTheme="default",false
+    sim.load()
+    local p=LeashViolationPanel
+    assert(p.bar:IsShown() and not p:IsShown())
+    p.bar.progressButton:Click()
+    p:Fire("OnUpdate",.1)
+    assert(p.bar.expanded and p:IsShown())
+    p.bar.progressButton:Click()
+    p:Fire("OnUpdate",.06)
+    assert(p:IsClosing())
+    p.options.select(1)
+    p:Fire("OnUpdate",1)
+    assert(p:GetHeight()==#db.history*42 and p:GetWidth()==384)
+    if dock=="LEFT" or dock=="RIGHT" then assert(p.bar.side==dock)
+    else assert(p.bar:GetHeight()==42) end
+    SlashCmdList.LEASHVIOLATION()
+    p:Fire("OnUpdate",1)
+    assert(not p:IsShown() and not p.bar.expanded)
+end
+print("PASS shared drawer height, four docking edges, interrupted toggle, history and collapsed bar")
+local drawer=LeashViolationPanel
+drawer.bar.progressButton:Click()
+drawer:Fire("OnUpdate",1)
+drawer.bar.progressButton:Click()
+drawer:Fire("OnUpdate",.1)
+drawer:Fire("OnEvent","UI_SCALE_CHANGED")
+assert(not drawer:IsShown() and not drawer.bar.expanded,"resizing reopened a closing drawer")

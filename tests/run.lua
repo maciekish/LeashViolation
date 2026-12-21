@@ -15,11 +15,12 @@ visible("Leash Violation")
 for _, frame in ipairs(sim.wow.frames) do
     assert(frame.kind ~= "EditBox" or not frame:IsVisible(), "Search field overlays the history title")
 end
-assert(not panel.bar:IsShown())
-panel.options.select(1)
+assert(panel.bar:IsShown() and panel.bar.expanded and panel.bar:GetHeight()==42)
+panel:Fire("OnUpdate",1)
 panel.options.redraw()
-SlashCmdList.LEASHVIOLATION()
-assert(not panel:IsShown())
+panel.bar.progressButton:Click()
+panel:Fire("OnUpdate",1)
+assert(not panel:IsShown() and not panel.bar.expanded and panel.bar:IsShown())
 
 local pet = units.pet
 for _, zone in ipairs({"none", "raid", "pvp"}) do
