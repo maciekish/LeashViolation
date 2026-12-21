@@ -1,6 +1,8 @@
 local _, addon = ...
 local UI = SwicUI
 local db, panel, openSettings, refresh, measure
+local countdown, ticker, deadline
+local duration = 60
 local icon = "Interface\\AddOns\\LeashViolation\\Paw"
 local tabs = {"History", "Settings"}
 
@@ -85,10 +87,50 @@ local function draw()
     elseif before and before~=panel:GetHeight() then panel:Slide(before,panel:GetHeight()) end
 end
 
+-- Only a drawer opened by a pull owns a deadline. Keep this independent
+-- of the combat scanner, the age labels and SwicUI's slide animation.
+local function cancelCountdown()
+    if not ticker then return end
+    ticker:Cancel()
+    ticker, deadline = nil, nil
+    countdown:Hide()
+end
+
+local function updateCountdown()
+    if not deadline or panel:IsClosing() or not panel:IsShown() then
+        cancelCountdown()
+        return
+    end
+    local remaining = deadline - GetTime()
+    if remaining <= 0 then
+        cancelCountdown()
+        panel:Slide(panel:GetHeight(), 0)
+        return
+    end
+
+    -- Use the drawer's progress strip without SwicUI's numeric counter.
+    local bar, theme = panel.bar, panel.theme
+    local m = theme.metrics
+    local inset = theme.artistic and theme.frame.rim or 0
+    local fraction = remaining / duration
+    countdown:ClearAllPoints()
+    if bar.side then
+        local left = bar.side == "LEFT"
+        countdown:SetPoint(left and "BOTTOMRIGHT" or "BOTTOMLEFT", left and -inset or inset, inset)
+        countdown:SetSize(m.progress, math.max(1, m.sideHeight * fraction))
+    else
+        countdown:SetPoint(bar.growsUp and "TOPLEFT" or "BOTTOMLEFT", inset, bar.growsUp and -inset or inset)
+        countdown:SetSize(math.max(1, m.width * fraction), m.progress)
+    end
+end
+
 local function open(index)
     if index == 2 then
         openSettings()
-    elseif panel:IsShown() and not panel:IsClosing() then
+        return
+    end
+    cancelCountdown()
+    if panel:IsShown() and not panel:IsClosing() then
         if db.enabled.drawer then panel:Slide(panel:GetHeight(), 0) else panel:Hide() end
     else
         local closed = not panel:IsShown()
@@ -110,6 +152,7 @@ local function keepOpen()
 end
 
 function addon.setDrawer(enabled)
+    cancelCountdown()
     if panel:IsClosing() then panel:Hide() end
     panel:SetDrawer(enabled)
     keepOpen()
@@ -129,7 +172,11 @@ function addon.login()
     local opts = {
         id = "LeashViolation", title = "Leash Violation", tabs = tabs, standalone = true,
         sideDrawers = true, brand = "Leash Violation", drawerBackground = UI.media.."Skies\\citadel",
-        hidden = function() stopRefresh(); panel.bar:PointChevron(false) end,
+        hidden = function()
+            cancelCountdown()
+            stopRefresh()
+            panel.bar:PointChevron(false)
+        end,
         open = open, select = open, logo = logo, icon = icon,
         redraw = function()
             if not db.enabled.drawer or panel.bar.expanded then draw() else panel:Hide() end
@@ -137,6 +184,8 @@ function addon.login()
         minimapTip = "Left-click: history. Right-click: settings.",
     }
     panel = UI.new(opts, db)
+    countdown = panel.ui.fill(panel.bar, 0, 0, 1, panel.theme.metrics.progress, panel.theme.colors.mint, "OVERLAY")
+    countdown:Hide()
     measure = panel.ui.label(panel, 0, 0, 1, 1, "name", panel.theme.colors.white)
     measure:Hide()
     openSettings = addon.settings(db, panel, opts, class)
@@ -150,6 +199,7 @@ function addon.login()
 end
 
 function addon.record(mob, pet, pull, owner)
+    local fresh = not pull
     if pull then
         table.insert(pull.mobs, mob)
     else
@@ -163,6 +213,15 @@ function addon.record(mob, pet, pull, owner)
         table.insert(history, 1, pull)
         history[4] = nil
     end
-    if panel:IsShown() and not panel:IsClosing() then draw() end
+    local closed = not panel:IsShown() or panel:IsClosing()
+    local automatic = fresh and db.enabled.drawer and (closed or deadline)
+    if automatic and closed then open()
+    elseif not closed then draw() end
+    if automatic then
+        deadline = GetTime() + duration
+        ticker = ticker or C_Timer.NewTicker(.1, updateCountdown)
+        updateCountdown()
+        countdown:Show()
+    end
     return pull
 end

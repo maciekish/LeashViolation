@@ -37,16 +37,30 @@ local pulls = {
     {at=time()-30*60,pet="Biscuit",mobs={"Defias Watchman","Defias Evoker"}},
 }
 function scene(theme,view,zoom)
+    sim.clock = 0
     LeashViolationDB = {theme=theme,enabled={drawer=view~="window"},history=view=="empty" and {} or pulls,scalePercent=75}
     local dock = ({left="LEFT",right="RIGHT",top="TOP",bottom="BOTTOM"})[view]
     if dock then
         LeashViolationDB.drawerAnchor, LeashViolationDB.drawerDock = dock,dock
         LeashViolationDB.drawerX, LeashViolationDB.drawerY = 0,0
     end
+    if view=="countdown" then LeashViolationDB.history = {pulls[2],pulls[3]} end
     sim.load()
     UIParent:SetScale(zoom*PixelUtil.GetPixelToUIUnitFactor()/.75)
     Minimap:Hide()
-    if dock or view=="window" or view=="drawer" or view=="empty" or view=="bar" then
+    if view=="countdown" then
+        sim.start()
+        sim.tick(2)
+        local mob = sim.plate(1,{id="scout",name="Twilight Worg"})
+        mob.combat, mob.victim = true, "pet"
+        sim.fire("UNIT_FLAGS","nameplate1")
+        sim.plate(1,nil)
+        sim.stop()
+        LeashViolationPanel:Resize()
+        LeashViolationPanel:Fire("OnUpdate",1)
+        sim.tick(30)
+        assert(LeashViolationPanel:IsShown() and sim.countdown)
+    elseif dock or view=="window" or view=="drawer" or view=="empty" or view=="bar" then
         if view~="bar" then SlashCmdList.LEASHVIOLATION() end
         LeashViolationPanel:Resize()
         LeashViolationPanel:Fire("OnUpdate",1)
@@ -71,7 +85,7 @@ end
 
 themes = [t.id for t in lua.globals().SwicUI.themes.values()]
 themes += [t + ":art" for t in themes]
-views = ("drawer", "empty", "window", "bar", "top", "bottom", "left", "right", "General", "Theme", "Sound")
+views = ("drawer", "empty", "window", "bar", "countdown", "top", "bottom", "left", "right", "General", "Theme", "Sound")
 warnings = []
 for theme in themes:
     for view in views:

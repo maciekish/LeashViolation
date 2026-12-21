@@ -119,7 +119,7 @@ assert(#lines-before < 5, "unchanged samples flooded the log")
 cmd("mark")
 has("MARK")
 local n = #lines
-assert(not LeashViolationPanel:IsShown())
+assert(LeashViolationPanel:IsShown(), "recording controls should not dismiss history")
 -- Recreate the UI in the *same* fight: the old mobs are still attacking.
 sim.stop()
 units.player.combat = true

@@ -13,6 +13,7 @@ end
 function sim.tick(seconds)
     sim.clock = sim.clock + (seconds or .2)
     if sim.timer then sim.timer() end
+    if sim.countdown then sim.countdown() end
     if sim.refresh and sim.refresh.due <= sim.clock then
         local callback = sim.refresh.callback
         sim.refresh = nil
@@ -30,6 +31,11 @@ function C_Timer.NewTimer(delay, callback)
     return sim.refresh
 end
 function C_Timer.NewTicker(delay, callback)
+    if delay == .1 then
+        assert(not sim.countdown, "duplicate auto-close ticker")
+        sim.countdown = callback
+        return {Cancel = function() sim.countdown = nil end}
+    end
     assert(not sim.timer and delay == .2)
     sim.timer = callback
     return {Cancel = function() sim.timer = nil end}
@@ -124,7 +130,7 @@ function sim.stop()
     assert(not sim.timer)
 end
 function sim.load()
-    sim.refresh = nil
+    sim.refresh, sim.countdown = nil, nil
     wow.reset()
     listeners = {}
     SlashCmdList = {}

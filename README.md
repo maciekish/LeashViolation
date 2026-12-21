@@ -33,6 +33,9 @@ it switches to the local time of the pull.
 
 * **Drawer** (default): click the chevron to expand or collapse.
   Drag the header against any edge to dock it, or away to float it.
+  A new pull opens a closed drawer for 60 seconds. The bar drains as
+  it counts down. Another pull resets the minute, but extra mobs in
+  the same pack do not. Open it yourself and it stays open without a timer.
 * **Window**: turn off **Settings → General → Drawer mode**. Open with
   **/leash** and close with **×**. Each mode remembers its own placement.
   Escape clears the settings search without closing either window.
