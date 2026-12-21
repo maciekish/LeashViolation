@@ -33,9 +33,14 @@ local function renderHistory(start)
         if wait and (not delay or wait < delay) then delay = wait end
         local extra = #pull.mobs - 1
         local detail = date("%d %b %Y", pull.at).."  ·  "..pull.pet
+        local tip = table.concat(pull.mobs, "\n")
+        if pull.owner then
+            tip = detail.."  ·  "..pull.owner.."\n"..tip
+            detail = pull.owner.."  ·  "..(pull.pet == "Butt pulled" and "Butt pulled" or "Pet pull")
+        end
         if extra > 0 then detail = detail.."  ·  +"..extra.." more" end
         rows[i] = {
-            key = i, label = pull.mobs[1], tip = table.concat(pull.mobs, "\n"),
+            key = i, label = pull.mobs[1], tip = tip,
             detail = detail, value = value,
             icon = "I", color = panel.theme.colors.gold,
         }
@@ -65,8 +70,16 @@ local function draw()
 end
 
 local function updateBar(expanded)
-    panel:SetProgress({total=3, missing=3-#db.history,
+    -- The window's subtitle comes from Layout. Only the drawer needs a count.
+    local count = db.enabled.drawer and #db.history or 0
+    panel:SetProgress({total=3, missing=3-count, hideProgress=true,
         progressTip="Recent side pulls saved (up to three). Click to toggle history."}, expanded)
+    -- SwicUI 1.9.1–1.9.2 ties the meter to the count. Reapply its layout
+    -- with an empty fill until those versions support the count-only option.
+    if db.enabled.drawer and (panel.bar.ratio or 0)>0 then
+        panel.bar.ratio = 0
+        panel.bar:Place()
+    end
 end
 
 local function open(index)
@@ -132,14 +145,15 @@ function addon.login()
     end
 end
 
-function addon.record(mob, pet, pull)
+function addon.record(mob, pet, pull, owner)
     if pull then
         table.insert(pull.mobs, mob)
     else
-        pull = {at = time(), pet = pet or "Butt pulled", mobs = {mob}}
+        pull = {at = time(), pet = pet or "Butt pulled", owner = owner, mobs = {mob}}
         table.insert(db.history, 1, pull)
         db.history[4] = nil
-        addon.alert(pet and "Possible pet pull: "..mob.." on "..pet or "Butt pulled: "..mob)
+        local prefix = owner and owner..": " or ""
+        addon.alert(prefix..(pet and "Possible pet pull: "..mob.." on "..pet or "Butt pulled: "..mob))
     end
     local expanded = panel:IsShown() and not panel:IsClosing()
     updateBar(expanded)

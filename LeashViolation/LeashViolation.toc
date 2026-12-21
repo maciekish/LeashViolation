@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Leash Violation
-## Notes: Warns about pet pulls outdoors and in dungeons, plus your own fresh pulls in dungeons. /leash
+## Notes: Warns about your pet outdoors and new dungeon pulls by party pets and non-tanks. /leash
 ## Author: maciekish
 ## X-Website: https://github.com/maciekish/LeashViolation
 ## IconTexture: Interface\AddOns\LeashViolation\Paw

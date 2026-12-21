@@ -32,8 +32,8 @@ function Frame:GetUnboundedStringWidth()
     return measure(self.font, self.fs, self.text, self:GetEffectiveScale()/PixelUtil.GetPixelToUIUnitFactor())
 end
 local pulls = {
-    {at=time()-58,pet="Biscuit",mobs={"Stonevault Brawler"}},
-    {at=time()-29*60,pet="Butt pulled",mobs={"Stonesplinter Trogg"}},
+    {at=time()-58,owner="Ashwind",pet="Biscuit",mobs={"Stonevault Brawler"}},
+    {at=time()-29*60,owner="Moonbrook",pet="Butt pulled",mobs={"Stonesplinter Trogg"}},
     {at=time()-30*60,pet="Biscuit",mobs={"Defias Watchman","Defias Evoker"}},
 }
 function scene(theme,view,zoom)

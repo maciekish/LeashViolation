@@ -3,7 +3,7 @@ local library = os.getenv("SWICUI_DIR") or "../SwicUI"
 local wow = dofile(library.."/tests/wow.lua")
 local Frame = getmetatable(UIParent).__index
 local sim = {wow = wow, clock = 0, kind = "party", warnings = {}, sounds = 0, secret = {}}
-local units = {player = {player = true}, party1 = {player = true}, pet = {name = "Biscuit", player = true}}
+local units = {player = {player = true, role = "DAMAGER"}, party1 = {player = true, role = "TANK"}, pet = {name = "Biscuit", player = true}}
 sim.units = units
 local listeners = {}
 function Frame:RegisterEvent(event) listeners[event] = self end
@@ -52,6 +52,11 @@ date = os.date
 function IsInInstance() return sim.kind ~= "none", sim.kind end
 function UnitExists(unit) return get(unit) ~= nil end
 function UnitName(unit) return get(unit).name end
+function UnitGroupRolesAssigned(unit) return get(unit).role or "NONE" end
+function GetPartyAssignment(assignment, unit)
+    assert(assignment == "MAINTANK")
+    return get(unit).mainTank or false
+end
 function UnitGUID(unit) return get(unit).id end
 function UnitAffectingCombat(unit) return get(unit).combat end
 function UnitCanAttack(_, unit) return not get(unit).friendly end
@@ -78,9 +83,10 @@ function UnitThreatSituation(ally, unit)
     return threat and threat[ally]
 end
 function UnitDetailedThreatSituation(ally, unit)
-    if ally == "player" then return get(unit).playerTanking end
-    assert(ally=="pet")
-    return get(unit).tanking
+    local mob = get(unit)
+    if mob.detail and mob.detail[ally] then return unpack(mob.detail[ally]) end
+    if ally == "player" then return mob.playerTanking end
+    if ally == "pet" then return mob.tanking end
 end
 function issecretvalue(v) return v == sim.secret end
 UnitClass = UnitClass or function() return "Hunter", "HUNTER" end

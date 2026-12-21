@@ -18,9 +18,17 @@ local function slider()
     return wow.find(function(f) return f:GetScript("OnMouseDown") and f:GetWidth() > 100 end)
 end
 
+local function noMeter()
+    assert(not find(function(f)
+        return f.kind=="Texture" and f.layer=="OVERLAY" and f.color
+            and (f:GetWidth()==main.theme.metrics.progress or f:GetHeight()==main.theme.metrics.progress)
+    end), "history is not a progress meter")
+end
+
 assert(not main.bar:IsShown() and db.enabled.drawer == false, "saved window mode was overwritten")
 SlashCmdList.LEASHVIOLATION()
 assert(label("1 / 3") and main:GetHeight() == 88 + main.theme.metrics.progress + 42)
+noMeter()
 assert(not label("Scale"), "Scale belongs in Settings, not the history")
 assert(not main.foot:IsShown() and label("Defias Watchman"))
 assert(main:GetScale()==.85 and db.x==27 and db.y==-42)
@@ -191,6 +199,8 @@ for _,dock in ipairs({"TOP","BOTTOM","LEFT","RIGHT","CENTER"}) do
     p.bar.progressButton:Click()
     p:Fire("OnUpdate",.1)
     assert(p.bar.expanded and p:IsShown())
+    noMeter()
+    assert(p.bar.ratio==0)
     p.bar.progressButton:Click()
     p:Fire("OnUpdate",.06)
     assert(p:IsClosing())

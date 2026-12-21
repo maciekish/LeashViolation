@@ -61,6 +61,7 @@ local function quiet(why, setup, beforeTick)
     if beforeTick then beforeTick(mob) end
     tick(.21)
     tick(2)
+    units.party1.combat = false
     sim.stop()
     fire("PET_ATTACK_STOP")
     expect(2, why)
@@ -125,5 +126,6 @@ units.pet.speed=7
 plate(1,chaser())
 entry()
 expect(3, "same-batch combat flag should not veto a proximity pull")
+units.party1.combat = false
 sim.stop()
 print("PASS: same mob required at both samples, simultaneous group flags do not imply prior combat")
