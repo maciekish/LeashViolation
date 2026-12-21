@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Leash Violation
-## Notes: Warns when your pet appears to start a dungeon fight or pull extra mobs. /leash
+## Notes: Warns about possible pet pulls outdoors and in five-player dungeons. /leash
 ## Author: maciekish
 ## X-Website: https://github.com/maciekish/LeashViolation
 ## IconTexture: Interface\AddOns\LeashViolation\Paw

@@ -1,7 +1,7 @@
 # Leash Violation
 
 Did your pet make new friends in the next pack? **Leash Violation** gives
-you a private warning about likely pet pulls in five-player dungeons in
+you a private warning about likely pet pulls outdoors and in five-player dungeons in
 **World of Warcraft: Forever**. It keeps the last three pulls per character,
 not a threat meter.
 
@@ -47,26 +47,22 @@ Muting both alert channels does not turn off logging. Settings are per character
 
 ## What counts as a pull?
 
-Nothing is posted to group chat. The first second normally establishes the
-opening pack, including after a reload or pet replacement. Enemies already
-engaged are not reported for changing targets.
+Keep enemy nameplates on for the best coverage. Leash watches visible
+enemies and your target, focus, pet target and party targets. It checks
+when you **or your pet** enter combat, even if your pet never attacks.
+A new mob targeting your pet first can trigger an alert immediately.
+A mob already seen targeting someone else doesn't count if your pet
+takes over later. Reloads and pet replacements establish a new baseline.
 
-One exception: when you enter combat with your pet already moving, in
-combat and without an attack target, Leash checks for a possible proximity
-pull. It waits one scan (about 0.2 seconds) for conflicting evidence before
-warning on mobs seen at both samples. A pet attack, a known different victim,
-a party member seen fighting over 0.2 seconds earlier or competing positive
-threat can veto it.
-If the victim is hidden this is a guess: simultaneous pulls can look alike.
-When names become hidden, a previously readable name is used only while
-that same plate stays visible. Otherwise the log says “Unknown mob”.
-Adds arriving within one second of the first warning share a log entry.
+When direct comparisons are unavailable, Leash looks for pet ownership
+and tanking signals. A moving pet with no target and the same newly
+engaged mob on two scans can also indicate a proximity pull. If no new mob
+is visible, Leash can report “Unknown mob” when a targetless pet enters
+combat before you and starts tanking or takes a hit. These are
+estimates, not proof.
 
-Keep enemy nameplates on for the best coverage. The addon watches visible
-plates, your target, focus, pet target and party targets. For an observed idle
-mob it checks the first victim at combat entry, allowing up to a second for
-target updates. A mob first seen mid-fight needs stronger evidence: a readable
-identity and a pet-only tanking signal. There is no threat display.
+Adds within a second share one warning and history entry. Nothing is
+posted to group chat. Raids, battlegrounds and arenas are excluded.
 
 Forever does not report intent or a definitive pull event. Deliberately sending
 your pet into a fresh pack can also trigger the warning. Hidden units, unavailable
@@ -89,8 +85,8 @@ fight only lifecycle events and gate reasons are logged. During the fight,
 look for pet movement and attack events, visible plate counts, NPC tokens
 and names, first sighting (idle vs unseen), victim, pet threat, and the
 detector's decision. A closed decision stays on subsequent observations so
-late target changes can be compared with it. Threat-list events between
-polls are passive; pending means the detector hasn't processed combat yet.
+late target changes can be compared with it. Threat events can trigger a decision
+between regular scans.
 NPC numbers are per fight (#0 is not tracked yet). Hidden values aren't
 saved, and the trace stores no GUIDs or player names. The file follows the
 same sync rules as other SavedVariables. No group messages are sent.
@@ -100,7 +96,8 @@ same sync rules as other SavedVariables. No group messages are sent.
 Keep the SwicUI source checkout next to this one, or set SWICUI_DIR. With Lua
 5.1 and luac5.1 on PATH, run `lua5.1 tests/check.lua`. These are simulated events.
 
-In a live dungeon, check that a normal tank opener and a mid-fight
+Check a proximity pull outdoors from rest. In a dungeon, make sure
+a normal tank opener and a mid-fight
 target swap stay quiet. Also test proximity from out of combat. For a genuine side pull, check the alert, the names and time in
 /leash, then reload and check that the history persists.
 

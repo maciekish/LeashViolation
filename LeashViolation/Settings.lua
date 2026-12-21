@@ -87,7 +87,7 @@ function addon.settings(saved, host, opts, class)
         end
         local test = db.enabled.message ~= false or sound[3] ~= nil
         local general = {key="General", name="General", rows={
-            {key="message", label="On-screen warning", detail="Private dungeon alerts", on=db.enabled.message ~= false},
+            {key="message", label="On-screen warning", detail="Outdoors and in dungeons", on=db.enabled.message ~= false},
             {key="sound", label="Warning sound", detail="Choose and preview", icon="V", value=sound[2]},
             {key="test", label="Test alert", detail="Does not change history", icon="A",
                 value=test and "Preview" or "Muted", muted=not test},

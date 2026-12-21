@@ -1,8 +1,10 @@
 local _, addon = ...
 local frame = CreateFrame("Frame")
 local plates, seen = {}, {}
-local ticker, armedAt, packStart
-local opening, attacking
+local ticker, startedAt, packStart
+local opening, attacking, freshFight, petOnly
+local combat, sawMob, petFirst, petHit
+local watched = {party=true, none=true}
 local partyCombat = {}
 local targets = {"target", "pettarget", "focus", "party1target", "party2target", "party3target", "party4target"}
 local allies = {"player", "party1", "party2", "party3", "party4",
@@ -63,22 +65,36 @@ local function petSample(now)
     end
 end
 
--- Unseen mid-fight arrivals require an exclusive tanking signal. At a
--- proximity opener the pet may have no threat yet; a zero on another
--- unit's list isn't positive evidence that it engaged the mob.
-local function competingThreat(unit, status, proximity)
-    if status and status < 2 then return "low-threat" end
+-- Direct comparisons may be hidden even when the client can still tell
+-- a player, another player's pet and our controlled pet apart.
+local function petVictim(target)
+    local match = readable(UnitIsUnit(target, "pet"))
+    if match ~= nil then return match end
+    if UnitIsPlayer(target) or UnitIsOtherPlayersPet(target) then return false end
+    -- Party pet membership excludes guardians and totems. Ownership
+    -- alone does not identify the permanent pet.
+    if UnitIsMinion(target) or UnitPlayerControlled(target) then
+        if not UnitPlayerOrPetInParty(target) then return false end
+        if readable(UnitIsOwnerOrControllerOfUnit("player", target)) == false then return false end
+        if UnitAffectingCombat("pet") then return true end
+    end
+end
+
+local function competingThreat(unit, direct)
     for _, ally in ipairs(allies) do
         if UnitExists(ally) then
             local other = UnitThreatSituation(ally, unit)
-            if issecretvalue and issecretvalue(other) then return "other="..ally..":hidden" end
-            if other ~= nil and (not proximity or other > 0) then return "other="..ally..":"..other end
+            if issecretvalue and issecretvalue(other) then
+                if not direct then return "other="..ally..":hidden" end
+            elseif other and (other > 0 or not direct) then
+                return "other="..ally..":"..other
+            end
         end
     end
 end
 
 local function record(unit, now)
-    local mob = readable(UnitName(unit)) or (plates[unit] and plates[unit].name) or "Unknown mob"
+    local mob = unit and (readable(UnitName(unit)) or (plates[unit] and plates[unit].name)) or "Unknown mob"
     -- Collapse a pack into one alert without extending the interval on every add.
     local samePack = packStart and now - packStart < 1
     if not samePack then packStart = now end
@@ -87,7 +103,7 @@ local function record(unit, now)
 end
 
 -- Capture motion at the combat boundary: speed can be hidden one frame
--- later. Only a fresh player combat event can arm this one-poll exception.
+-- later. Only fresh combat can arm this one-poll exception.
 local function proximityStart()
     if attacking or UnitExists("pettarget") or not UnitAffectingCombat("pet")
         or UnitIsDeadOrGhost("pet") or (readable(GetUnitSpeed("pet")) or 0) <= 0 then return end
@@ -120,7 +136,8 @@ end
 local function checkOpening(unit, hasTarget, onPet, status, event)
     local plate = plates[unit]
     if plate and plate.fightingSince and opening.at - plate.fightingSince > 1 then return end
-    local conflict = onPet == false and "other-victim" or competingThreat(unit, status, true)
+    local conflict = onPet == false and "other-victim" or status and status < 2 and "low-threat"
+        or competingThreat(unit, true)
     if conflict then
         log("OPENER", unit.." veto: "..conflict)
         opening = nil
@@ -129,33 +146,42 @@ local function checkOpening(unit, hasTarget, onPet, status, event)
     end
 end
 
+local function priorFight(plate)
+    return plate and plate.fightingSince and startedAt - plate.fightingSince > 1
+end
+
 local function decide(unit, state, now, guid, onPet, status)
     if not state.first then
         state.first = now
         state.witnessed = state.idleAt and now - state.idleAt <= .6
-        if now < armedAt then return "opener" end
-        if not state.witnessed and not guid then return "hidden-id" end
+        if now - startedAt < 1 and (not freshFight or state.prior) then
+            return "opener"
+        end
     end
 
-    -- Combat and target updates can arrive separately. Once we know the
-    -- first victim, a later taunt or Growl must never turn into a pull.
+    -- Close on the first different victim, not on a missing ID or a
+    -- preliminary zero. A later Growl is not a new pull.
     if now - state.first > 1 then return "timeout" end
-    if onPet == nil then
-        if not status then return nil end
-        if status < 2 then return "low-threat" end
-    elseif not onPet then
-        return "other-victim"
+    if onPet == false then return "other-victim" end
+    local direct = onPet == true
+    local tanking = status and status >= 2
+    if not direct and not tanking then
+        if status == 1 then return "low-threat" end
+        return
     end
-    if not state.witnessed then
-        if not status then return nil end
-        local conflict = competingThreat(unit, status)
+
+    -- On a fresh pull the combat flag, victim and plate can arrive in
+    -- any order. The baseline still applies on reload or pet replacement.
+    if state.first - startedAt < 1 or not state.witnessed then
+        local active = UnitAffectingCombat("pet")
+        if not active and (state.first - startedAt < 1 or not guid or not tanking) then return end
+        local conflict = competingThreat(unit, active and direct)
         if conflict then return conflict end
     end
-
     return record(unit, now)
 end
 
-local function observe(unit, now, event, passive)
+local function observe(unit, now, event)
     local debug = trace and trace.enabled
     if not UnitExists(unit) then
         if debug and samples[unit] then changed(unit, event, "absent") end
@@ -171,13 +197,23 @@ local function observe(unit, now, event, passive)
     -- Keep the same observation if the GUID becomes secret. A plate token
     -- alone is only valid until NAME_PLATE_UNIT_REMOVED.
     local untracked = not guid and not plates[unit]
-    if untracked and not debug then return end
-    if not passive then identifyPlate(unit, guid) end
+    local plate = identifyPlate(unit, guid)
+    if plate and not plate.name then plate.name = readable(UnitName(unit)) end
     local state = (guid and seen[guid]) or seen[unit] or {}
     local fighting = UnitAffectingCombat(unit)
-    -- A threat update can be shorter than the poll interval. Capture it
-    -- without priming the idle check or deciding the pull any earlier.
-    if not passive and not untracked then
+    -- A fight seen well before this pull cannot explain a new pet
+    -- tanking signal. Don't let it suppress an offscreen warning.
+    if fighting then
+        -- Plates are scanned first. Keep the baseline on the shared
+        -- observation so target/focus aliases cannot turn it into a new mob.
+        if priorFight(plate) then state.prior = true end
+        if not state.prior then sawMob = true end
+    else
+        state.prior = nil
+        if plate then plate.fightingSince = nil end
+    end
+    if untracked and not debug then return end
+    if not untracked then
         if guid then seen[guid] = state end
         if plates[unit] then seen[unit] = state end
         if not fighting then
@@ -195,20 +231,24 @@ local function observe(unit, now, event, passive)
 
     local target, onPet = unit.."target", nil
     local hasTarget = UnitExists(target)
-    if hasTarget then onPet = readable(UnitIsUnit(target, "pet")) end
+    if hasTarget then onPet = petVictim(target) end
     local threat = UnitThreatSituation("pet", unit)
     local status = readable(threat)
-    if not passive and not untracked and fighting and not state.closed then
+    if fighting and not state.closed and onPet == nil and not status
+        and readable(UnitDetailedThreatSituation("pet", unit)) then
+        status = 2
+    end
+    if not untracked and fighting and not state.closed then
         state.closed = decide(unit, state, now, guid, onPet, status)
     end
-    if opening and not passive and state.closed == "opener" then
+    if opening and fighting and not untracked and not packStart and state.first - startedAt < 1 then
         checkOpening(unit, hasTarget, onPet, status, event)
     end
     if debug then
-        if not state.id and not passive and not untracked then serial = serial + 1; state.id = serial end
+        if not state.id and not untracked then serial = serial + 1; state.id = serial end
         local victim = not hasTarget and "none" or onPet == nil and "hidden" or onPet and "pet" or "other"
         if victim == "other" and readable(UnitIsUnit(target, "player")) then victim = "player" end
-        local evidence = issecretvalue and issecretvalue(threat) and "hidden" or tostring(status)
+        local evidence = status and tostring(status) or issecretvalue and issecretvalue(threat) and "hidden" or "nil"
         local first = state.first and (state.witnessed and "idle" or "unseen") or "-"
         local result = untracked and "no-id" or not fighting and "idle" or not state.first and "pending"
             or state.closed or "waiting"
@@ -221,6 +261,10 @@ local function observe(unit, now, event, passive)
 end
 
 local function scan()
+    if petOnly and not UnitAffectingCombat("pet") and not UnitAffectingCombat("player") then
+        combat(false, "PET_COMBAT_END")
+        return
+    end
     local now = GetTime()
     local confirm = opening and opening.mobs
     if opening then
@@ -234,6 +278,14 @@ local function scan()
     if trace and trace.enabled then petSample(now) end
     for unit in pairs(plates) do observe(unit, now, "SCAN") end
     for _, unit in ipairs(targets) do observe(unit, now, "SCAN") end
+    -- Offscreen: the pet must have entered combat first. Splash damage
+    -- or a quick threat swap in an owner-led fight is not enough.
+    if petFirst and not sawMob and not packStart and now - startedAt < 1 and now - startedAt >= .2
+        and not attacking and not UnitExists("pettarget") and UnitAffectingCombat("pet")
+        and (petHit or (readable(UnitThreatSituation("pet")) or 0) >= 2) then
+        log("OPENER", (petHit and "pet hit" or "pet tanking").." without a known mob: "..record(nil, now))
+    end
+    if packStart then opening = nil end
     if opening and confirm then
         -- Only the same mob observed at the boundary and one tick later.
         for unit, plate in pairs(opening.mobs) do
@@ -247,19 +299,25 @@ local function scan()
     end
 end
 
-local function combat(active, event)
-    local fresh = event == "PLAYER_REGEN_DISABLED" and not ticker
+combat = function(active, event)
+    if event == "PLAYER_REGEN_DISABLED" and ticker then
+        petOnly = false
+        return
+    end
+    freshFight = event == "PLAYER_REGEN_DISABLED" or event == "PET_COMBAT_START"
+    petOnly = event == "PET_COMBAT_START"
+    petFirst = petOnly and not UnitAffectingCombat("player")
     opening = nil
     if ticker then ticker:Cancel(); ticker = nil end
-    seen, packStart = {}, nil
+    seen, packStart, sawMob, petHit = {}, nil, false, false
     samples, serial, heartbeat = {}, 0, nil
     local _, kind = IsInInstance()
-    local gate = not active and "inactive" or kind ~= "party" and "outside" or not UnitExists("pet") and "no-pet"
+    local gate = not active and "inactive" or not watched[kind] and "outside" or not UnitExists("pet") and "no-pet"
     log(event, kind.." "..(gate or "watching").." enemies="..tostring(C_CVar.GetCVarBool("nameplateShowEnemies")))
     if gate then return end
     -- Establish a baseline for the opener, reloads and replacement pets.
-    armedAt = GetTime() + 1
-    if fresh then opening = proximityStart() end
+    startedAt = GetTime()
+    if freshFight then opening = proximityStart() end
     scan()
     ticker = C_Timer.NewTicker(.2, scan)
 end
@@ -267,14 +325,14 @@ end
 -- Outside combat, keep only public information for the lifetime of a
 -- visible plate. No idle polling and no matching by name.
 local function rememberPlate(unit)
-    if select(2, IsInInstance()) ~= "party" or UnitPlayerControlled(unit)
+    if not watched[select(2, IsInInstance())] or UnitPlayerControlled(unit)
         or not UnitCanAttack("player", unit) then return end
     local plate = identifyPlate(unit, readable(UnitGUID(unit)))
     plate.name = readable(UnitName(unit)) or plate.name
     plate.fightingSince = UnitAffectingCombat(unit) and (plate.fightingSince or GetTime()) or nil
 end
 
-frame:SetScript("OnEvent", function(_, event, unit)
+frame:SetScript("OnEvent", function(_, event, unit, action)
     if issecretvalue and issecretvalue(unit) then return end
     if event == "PLAYER_LOGIN" then
         addon.login()
@@ -297,17 +355,32 @@ frame:SetScript("OnEvent", function(_, event, unit)
     elseif event == "NAME_PLATE_UNIT_ADDED" then
         plates[unit] = {}
         if ticker then observe(unit, GetTime(), event) else rememberPlate(unit) end
-    elseif not ticker and event == "UNIT_FLAGS" and plates[unit] then
-        rememberPlate(unit)
+    elseif event == "UNIT_COMBAT" then
+        if unit == "pet" and readable(action) == "WOUND" and not attacking and not UnitExists("pettarget") then
+            if not ticker and UnitAffectingCombat("pet") and watched[select(2, IsInInstance())] then
+                combat(true, "PET_COMBAT_START")
+            end
+            if ticker and petFirst and GetTime() - startedAt < 1 then petHit = true end
+        end
+    elseif not ticker and (event == "UNIT_FLAGS" or event == "UNIT_THREAT_SITUATION_UPDATE"
+        or event == "UNIT_THREAT_LIST_UPDATE" or event == "UNIT_TARGET") and (unit == "pet" or plates[unit]) then
+        if event == "UNIT_FLAGS" and plates[unit] then rememberPlate(unit) end
+        if UnitExists("pet") and UnitAffectingCombat("pet") and watched[select(2, IsInInstance())] then
+            combat(true, "PET_COMBAT_START")
+        end
     elseif event == "UNIT_FLAGS" and unit:match("^party[1-4]$") then
         partyCombat[unit] = UnitAffectingCombat(unit) and (partyCombat[unit] or GetTime()) or nil
-    elseif ticker and event == "UNIT_THREAT_LIST_UPDATE" and trace and trace.enabled then
-        if plates[unit] or unit == "target" or unit == "pettarget" then observe(unit, GetTime(), event, true) end
     elseif event == "PET_ATTACK_START" or event == "PET_ATTACK_STOP" then
         attacking = event == "PET_ATTACK_START"
         if attacking then opening = nil end
         if ticker then log(event) end
-    elseif ticker and (event == "UNIT_TARGET" or event == "UNIT_FLAGS") then
+    elseif ticker and event == "UNIT_THREAT_SITUATION_UPDATE" and unit == "pet" then
+        local now = GetTime()
+        for token in pairs(plates) do
+            if not seen[token] or not seen[token].closed then observe(token, now, event) end
+        end
+    elseif ticker and (event == "UNIT_TARGET" or event == "UNIT_FLAGS"
+        or event == "UNIT_THREAT_LIST_UPDATE" or event == "UNIT_THREAT_SITUATION_UPDATE") then
         if unit == "pet" then unit = "pettarget" end
         if opening and unit == "pettarget" and UnitExists(unit) then
             log("OPENER", "pet acquired a target")
@@ -320,5 +393,5 @@ end)
 for _, event in ipairs({
     "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_LEAVING_WORLD", "PLAYER_REGEN_DISABLED",
     "PLAYER_REGEN_ENABLED", "UNIT_PET", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",
-    "UNIT_TARGET", "UNIT_FLAGS", "UNIT_THREAT_LIST_UPDATE", "PET_ATTACK_START", "PET_ATTACK_STOP",
+    "UNIT_COMBAT", "UNIT_TARGET", "UNIT_FLAGS", "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE", "PET_ATTACK_START", "PET_ATTACK_STOP",
 }) do frame:RegisterEvent(event) end

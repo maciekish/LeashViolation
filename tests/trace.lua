@@ -18,40 +18,41 @@ end
 units.pettarget = {id="opener", name="Original pack", combat=true, victim="party1"}
 sim.start()
 tick(2)
-units.pet.speed = 7
+units.pet.speed, units.pet.combat = 7, true
 tick()
 plate(1, {id="private-1", name="Scout", combat=true, victim="pet", threat={pet=3,player=0}})
 plate(2, {id="private-2", name="Sentry", combat=true, victim="pet", threat={pet=sim.secret}})
 units.pet.speed = 0
 tick(1.2)
-assert(#sim.warnings==0 and #db.history==0 and sim.sounds==0)
-assert(db.trace, "Both adds missed; no evidence saved")
+assert(#sim.warnings==1 and #db.history==1 and sim.sounds==1)
+assert(table.concat(db.history[1].mobs,",")=="Scout,Sentry")
 has("PLAYER_REGEN_DISABLED", "party", "watching", "enemies=true")
-has("Original pack", "opener")
+has("Original pack", "other-victim")
 has("moving=true")
 has("moving=false")
-has("Scout", "first=unseen", "victim=pet", "threat=3", "other=player:0")
-has("Sentry", "victim=pet", "threat=hidden", "waiting")
-has("Sentry", "timeout")
-print("PASS: two missed body pulls explained without contaminating history")
+has("Scout", "first=unseen", "victim=pet", "threat=3", "alert")
+has("Sentry", "victim=pet", "threat=hidden", "grouped")
+print("PASS: owner zero and restricted threat no longer mask the first victim")
 
--- Transient signals between polls are diagnostic only.
+-- Threat events can expose a first victim between polls.
 local brief = plate(7, {id="brief", name="Lookout"})
 brief.combat, brief.victim, brief.threat = true, "pet", {pet=3}
 fire("UNIT_THREAT_LIST_UPDATE", "nameplate7")
-has("UNIT_THREAT_LIST_UPDATE", "Lookout", "victim=pet", "threat=3", "pending")
-assert(#db.history==0)
+has("UNIT_THREAT_LIST_UPDATE", "Lookout", "victim=pet", "threat=3", "alert")
+assert(#db.history==2 and db.history[1].mobs[1]=="Lookout")
 brief.victim, brief.threat.pet = "player", 0
 tick()
-has("Lookout", "victim=player", "other-victim")
-assert(#db.history==0)
+has("Lookout", "victim=player", "alert")
+assert(#db.history==2 and db.history[1].mobs[1]=="Lookout")
 local early = plate(3, {id="private-3",name="Delayed target"})
 early.combat, early.threat = true, {pet=0}
 fire("UNIT_FLAGS", "nameplate3")
 early.victim, early.threat.pet = "pet", 3
 tick()
-has("Delayed target", "first=idle", "victim=none", "threat=0", "low-threat")
-has("Delayed target", "victim=pet", "low-threat")
+has("Delayed target", "first=idle", "victim=none", "threat=0", "waiting")
+has("Delayed target", "victim=pet", "grouped")
+assert(#db.history[1].mobs==2)
+tick(1)
 local late = plate(4, {id="private-4",name="Flanker"})
 late.combat, late.victim = true, "pet"
 fire("UNIT_TARGET", "nameplate4")
@@ -62,19 +63,19 @@ tick()
 has("Patrol", "grouped")
 plate(5, nil)
 has("NAME_PLATE_UNIT_REMOVED", "nameplate5")
-assert(#db.history==1 and #db.history[1].mobs==2 and #sim.warnings==1)
+assert(#db.history==3 and #db.history[1].mobs==2 and #sim.warnings==3)
 units.pet.speed = sim.secret
 units.pettarget = {id=sim.secret, name=sim.secret, combat=true, victim=sim.secret}
 fire("UNIT_TARGET", "pet")
 plate(6, {id=sim.secret, name=sim.secret, combat=true, victim=sim.secret})
 tick()
 has("pettarget", "no-id")
-has("nameplate6", "hidden-id", "victim=hidden")
+has("nameplate6", "id=hidden", "victim=hidden", "waiting")
 has("moving=hidden")
 units.party1target = {id=sim.secret, name="Unknown patrol", combat=true, victim="pet", threat={pet=3}}
 tick()
 has("party1target", "Unknown patrol", "no-id", "combat=true", "victim=pet", "threat=3")
-assert(#db.history==1)
+assert(#db.history==3 and #sim.warnings==3)
 plate(9, {id="nine", name="private player", player=true})
 plate(10, {id="ten", dead=true})
 plate(11, {id="eleven", friendly=true})
@@ -124,11 +125,11 @@ sim.load()
 cmd = SlashCmdList.LEASHVIOLATION
 sim.start()
 tick(2)
-assert(#lines==n and not db.trace.enabled and #db.history==1)
+assert(#lines==n and not db.trace.enabled and #db.history==3)
 local valid = plate(8, {id="eight",name="Still working"})
 valid.combat, valid.victim = true, "pet"
 tick()
-assert(#lines==n and #db.history==2 and db.history[1].mobs[1]=="Still working")
+assert(#lines==n and #db.history==3 and db.history[1].mobs[1]=="Still working")
 cmd("debug on")
 tick()
 cmd("debug")
@@ -136,8 +137,13 @@ sim.stop()
 has("PLAYER_REGEN_ENABLED")
 sim.kind = "none"
 sim.start()
+assert(sim.timer)
+has("none", "watching")
+sim.stop()
+sim.kind = "raid"
+sim.start()
 assert(not sim.timer)
-has("none", "outside")
+has("raid", "outside")
 sim.stop()
 sim.kind = "party"
 units.pet = nil

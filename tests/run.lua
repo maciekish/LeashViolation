@@ -23,7 +23,7 @@ panel:Fire("OnUpdate",1)
 assert(not panel:IsShown() and not panel.bar.expanded and panel.bar:IsShown())
 
 local pet = units.pet
-for _, zone in ipairs({"none", "raid", "pvp"}) do
+for _, zone in ipairs({"raid", "pvp", "arena", "scenario"}) do
     sim.kind = zone
     sim.start()
     assert(not sim.timer)
@@ -38,7 +38,7 @@ fire("UNIT_PET", "player")
 assert(sim.timer)
 sim.stop()
 alerts(0)
-print("PASS: hidden by default, /leash, empty window, dungeon and pet gates")
+print("PASS: hidden by default, /leash, empty window, zone and pet gates")
 
 local tankMob = plate(1, {id="one", name="Guard", combat=true, victim="party1"})
 local opener = plate(2, {id="two", name="Opener"})

@@ -7,8 +7,8 @@ local units = {player = {player = true}, party1 = {player = true}, pet = {name =
 sim.units = units
 local listeners = {}
 function Frame:RegisterEvent(event) listeners[event] = self end
-function sim.fire(event, unit)
-    assert(listeners[event], "Not registered: "..event):Fire("OnEvent", event, unit)
+function sim.fire(event, unit, ...)
+    assert(listeners[event], "Not registered: "..event):Fire("OnEvent", event, unit, ...)
 end
 function sim.tick(seconds)
     sim.clock = sim.clock + (seconds or .2)
@@ -43,13 +43,29 @@ function UnitAffectingCombat(unit) return get(unit).combat end
 function UnitCanAttack(_, unit) return not get(unit).friendly end
 function UnitPlayerControlled(unit) return get(unit).player end
 function UnitIsDeadOrGhost(unit) return get(unit).dead end
+function UnitIsPlayer(unit) return get(unit).isPlayer or false end
+function UnitIsOtherPlayersPet(unit) return get(unit).otherPet or false end
+function UnitPlayerOrPetInParty(unit)
+    local v = get(unit)
+    return v == units.player or v == units.pet or v == units.party1 or v == units.partypet1
+end
+function UnitIsMinion(unit) return get(unit).minion or false end
+function UnitIsOwnerOrControllerOfUnit(owner, unit)
+    assert(owner=="player")
+    return get(unit).owned
+end
 function UnitIsUnit(a, b)
-    if get(a) == sim.secret then return sim.secret end
+    if get(a) == sim.secret or (get(a) and get(a).restricted) then return sim.secret end
     return get(a) == get(b)
 end
 function UnitThreatSituation(ally, unit)
+    if not unit then return get(ally).overall end
     local threat = get(unit).threat
     return threat and threat[ally]
+end
+function UnitDetailedThreatSituation(ally, unit)
+    assert(ally=="pet")
+    return get(unit).tanking
 end
 function issecretvalue(v) return v == sim.secret end
 UnitClass = UnitClass or function() return "Hunter", "HUNTER" end
