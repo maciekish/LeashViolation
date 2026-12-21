@@ -30,9 +30,8 @@ your pet’s name or **Butt pulled**. Party rows show the member’s name and
 **Butt pulled** or **Pet pull**. Hover for the date, pet name and full pack.
 The time updates live in seconds for the first minute, then in whole minutes. At 30 minutes
 it switches to the local time of the pull.
-The counter shows how many of the three history slots are filled.
 
-* **Drawer** (default): click the chevron or count to expand or collapse.
+* **Drawer** (default): click the chevron to expand or collapse.
   Drag the header against any edge to dock it, or away to float it.
 * **Window**: turn off **Settings → General → Drawer mode**. Open with
   **/leash** and close with **×**. Each mode remembers its own placement.
@@ -80,7 +79,9 @@ or a mob first seen already fighting prevents that attribution.
 * **Party pet**: **Pet pull**, even if its owner is the tank. The party
   pet must be identifiable. An owner’s role never exempts their pet.
 
-Adds within a second share one warning and history entry per source.
+The first pull warns immediately. More mobs pulled by the same source
+within five seconds of that first pull in the same fight share its entry.
+**Twilight Worg + 3** means four mobs. Hover to see every name.
 Players and their pets stay separate, even for pets with identical names.
 Names are kept in your private three-entry history, not the debug trace.
 Nothing is posted to group chat. Raids, battlegrounds and arenas are excluded.

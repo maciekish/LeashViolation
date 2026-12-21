@@ -116,7 +116,7 @@ fire("UNIT_TARGET", "nameplate1")
 tick(.2)
 expect(6,"outdoor body pull from rest")
 assert(db.history[1].mobs[1]=="Forest Spider")
-tick(2)
+tick(6)
 local add = plate(2, {id="outdoor2",name="Wild Boar"})
 add.combat, add.victim = true, "pet"
 tick()

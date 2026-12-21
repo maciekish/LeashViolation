@@ -23,7 +23,7 @@ tick()
 plate(1, {id="private-1", name="Scout", combat=true, victim="pet", threat={pet=3,player=0}})
 plate(2, {id="private-2", name="Sentry", combat=true, victim="pet", threat={pet=sim.secret}})
 units.pet.speed = 0
-tick(1.2)
+tick(5.2)
 assert(#sim.warnings==1 and #db.history==1 and sim.sounds==1)
 assert(table.concat(db.history[1].mobs,",")=="Scout,Sentry")
 has("PLAYER_REGEN_DISABLED", "party", "watching", "enemies=true")
@@ -52,7 +52,7 @@ tick()
 has("Delayed target", "first=idle", "victim=none", "threat=0", "waiting")
 has("Delayed target", "victim=pet", "grouped")
 assert(#db.history[1].mobs==2)
-tick(1)
+tick(5)
 local late = plate(4, {id="private-4",name="Flanker"})
 late.combat, late.victim = true, "pet"
 fire("UNIT_TARGET", "nameplate4")
@@ -120,16 +120,17 @@ cmd("mark")
 has("MARK")
 local n = #lines
 assert(not LeashViolationPanel:IsShown())
+-- Recreate the UI in the *same* fight: the old mobs are still attacking.
 sim.stop()
+units.player.combat = true
 sim.load()
-cmd = SlashCmdList.LEASHVIOLATION
-sim.start()
+assert(sim.timer and #sim.warnings==3, "reload treated the visible fight as a fresh pack")
 tick(2)
 assert(#lines==n and not db.trace.enabled and #db.history==3)
 local valid = plate(8, {id="eight",name="Still working"})
 valid.combat, valid.victim = true, "pet"
 tick()
-assert(#lines==n and #db.history==3 and db.history[1].mobs[1]=="Still working")
+assert(#lines==n and #db.history==3 and db.history[1].mobs[1]=="Still working" and #sim.warnings==4)
 cmd("debug on")
 tick()
 cmd("debug")

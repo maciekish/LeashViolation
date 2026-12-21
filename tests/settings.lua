@@ -27,10 +27,10 @@ end
 
 assert(not main.bar:IsShown() and db.enabled.drawer == false, "saved window mode was overwritten")
 SlashCmdList.LEASHVIOLATION()
-assert(label("1 / 3") and main:GetHeight() == 88 + main.theme.metrics.progress + 42)
+assert(not label("1 / 3") and main:GetHeight() == 88 + main.theme.metrics.progress + 42)
 noMeter()
 assert(not label("Scale"), "Scale belongs in Settings, not the history")
-assert(not main.foot:IsShown() and label("Defias Watchman"))
+assert(not main.foot:IsShown() and label("Defias Watchman + 1"))
 assert(main:GetScale()==.85 and db.x==27 and db.y==-42)
 wow.find(function(f) return f.tip=="Settings" end):Click()
 local settings = LeashViolationSettingsPanel
@@ -68,7 +68,7 @@ for _, theme in ipairs(SwicUI.themes) do
         cell:Click()
         assert(db.theme==chosen.id and main.theme.id==chosen.id and settings.theme.id==chosen.id)
         assert(card.selection:IsShown()==not art and card.art.selection:IsShown()==art)
-        assert(label("Defias Watchman") and db.history[1]==oldPull)
+        assert(label("Defias Watchman + 1") and db.history[1]==oldPull)
         count = count+1
     end
 end
@@ -158,24 +158,29 @@ main, settings = LeashViolationPanel, LeashViolationSettingsPanel
 assert(not main.bar:IsShown() and not row("drawer").data.on, "window mode did not persist")
 row("drawer"):Click()
 assert(main.bar:IsShown() and not main:IsShown() and row("drawer").data.on)
-local chevron = wow.find(function(f)
-    return f:GetParent()==main.bar and f:GetScript("OnClick") and not f.tip
-end)
-chevron:Click()
+local function chevron(p)
+    return wow.find(function(f)
+        if f:GetParent()~=p.bar or not f:GetScript("OnClick") then return false end
+        if p.bar.side then return f:GetBottom()-p.bar:GetBottom()<10 end
+        return p.bar:GetRight()-f:GetRight()<30
+    end)
+end
+chevron(main):Click()
 main:Fire("OnUpdate", 1)
 assert(main:IsShown() and main.bar.expanded)
 row("drawer"):Click()
-assert(not main.bar:IsShown() and main:IsShown() and label("3 / 3") and not main.foot:IsShown())
+assert(not main.bar:IsShown() and main:IsShown() and not label("3 / 3") and not main.foot:IsShown())
 escape()
 assert(main:IsShown() and settings:IsShown(), "switching modes re-enabled Esc")
 main:Fire("OnEvent", "UI_SCALE_CHANGED")
 assert(main:IsShown() and label("Defias Pillager"))
-main.progressButton:Click()
+assert(not main.progressButton)
+SlashCmdList.LEASHVIOLATION()
 assert(not main:IsShown())
 SlashCmdList.LEASHVIOLATION()
 row("drawer"):Click()
 assert(main.bar:IsShown() and main.bar.expanded and main:IsShown())
-main.bar.progressButton:Click()
+chevron(main):Click()
 main:Fire("OnUpdate", .05)
 row("drawer"):Click()
 main:Fire("OnUpdate", 1)
@@ -183,7 +188,7 @@ assert(not main:IsShown() and not main.bar:IsShown(), "mode change reopened a cl
 row("drawer"):Click()
 assert(main.bar:IsShown() and not main.bar.expanded and not main:IsShown())
 assert(db.x==27 and db.y==-42 and db.history[3]==oldPull)
-print("PASS: window persistence, mode switches, header count, resize and Esc")
+print("PASS: window persistence, mode switches, no count, resize and Esc")
 for _,dock in ipairs({"TOP","BOTTOM","LEFT","RIGHT","CENTER"}) do
     db.drawerAnchor,db.drawerDock,db.drawerX,db.drawerY=dock,dock,0,0
     db.theme,db.classTheme="default",false
@@ -196,12 +201,13 @@ for _,dock in ipairs({"TOP","BOTTOM","LEFT","RIGHT","CENTER"}) do
     row("drawer"):Click()
     assert(db.drawerDock==dock and db.x==27 and db.y==-42)
     LeashViolationSettingsPanel:Hide()
-    p.bar.progressButton:Click()
+    chevron(p):Click()
     p:Fire("OnUpdate",.1)
     assert(p.bar.expanded and p:IsShown())
     noMeter()
-    assert(p.bar.ratio==0)
-    p.bar.progressButton:Click()
+    assert(not p.bar.progressButton and (p.bar.ratio or 0)==0)
+    assert(not label("3 / 3") and not label("0 / 0") and not label("3") and not label("0"))
+    chevron(p):Click()
     p:Fire("OnUpdate",.06)
     assert(p:IsClosing())
     p.options.select(1)
@@ -215,9 +221,9 @@ for _,dock in ipairs({"TOP","BOTTOM","LEFT","RIGHT","CENTER"}) do
 end
 print("PASS shared drawer height, four docking edges, interrupted toggle, history and collapsed bar")
 local drawer=LeashViolationPanel
-drawer.bar.progressButton:Click()
+chevron(drawer):Click()
 drawer:Fire("OnUpdate",1)
-drawer.bar.progressButton:Click()
+chevron(drawer):Click()
 drawer:Fire("OnUpdate",.1)
 drawer:Fire("OnEvent","UI_SCALE_CHANGED")
 assert(not drawer:IsShown() and not drawer.bar.expanded,"resizing reopened a closing drawer")

@@ -1,6 +1,6 @@
 local _, addon = ...
 local UI = SwicUI
-local db, panel, openSettings, refresh
+local db, panel, openSettings, refresh, measure
 local icon = "Interface\\AddOns\\LeashViolation\\Paw"
 local tabs = {"History", "Settings"}
 
@@ -25,6 +25,22 @@ local function stopRefresh()
     if refresh then refresh:Cancel(); refresh = nil end
 end
 
+-- Reserve the full time column. Shorten only the mob name, never the
+-- pack size, and leave the saved names intact for the tooltip.
+local function packName(name, extra)
+    local m = panel.theme.metrics
+    local room = m.width - m.padding - m.valueWidth - m.rowText - 8
+    local suffix = " + "..extra
+    local prefix = panel.theme.housing and "<" or ""
+    panel.ui.readout(measure, "readout", prefix..name..suffix)
+    if measure:GetUnboundedStringWidth() <= room then return name..suffix end
+    repeat
+        name = name:gsub("[^\128-\191][\128-\191]*$", "")
+        panel.ui.readout(measure, "readout", prefix..name.."…"..suffix)
+    until name == "" or measure:GetUnboundedStringWidth() <= room
+    return name.."…"..suffix
+end
+
 local function renderHistory(start)
     stopRefresh()
     local rows, now, delay = {}, time()
@@ -38,9 +54,9 @@ local function renderHistory(start)
             tip = detail.."  ·  "..pull.owner.."\n"..tip
             detail = pull.owner.."  ·  "..(pull.pet == "Butt pulled" and "Butt pulled" or "Pet pull")
         end
-        if extra > 0 then detail = detail.."  ·  +"..extra.." more" end
         rows[i] = {
             key = i, label = pull.mobs[1], tip = tip,
+            name = extra > 0 and packName(pull.mobs[1], extra) or nil,
             detail = detail, value = value,
             icon = "I", color = panel.theme.colors.gold,
         }
@@ -61,25 +77,12 @@ local function draw()
     local drawer = db.enabled.drawer
     local before = drawer and panel:IsShown() and panel:GetHeight()
     local transition = panel:Restore()
-    local start = panel:Layout(1, drawer, #db.history.." / 3")
+    local start = panel:Layout(1, drawer)
     panel:LayoutSearch(start, false)
     panel.foot:Hide()
     renderHistory(start)
     if transition then panel:Reveal(transition)
     elseif before and before~=panel:GetHeight() then panel:Slide(before,panel:GetHeight()) end
-end
-
-local function updateBar(expanded)
-    -- The window's subtitle comes from Layout. Only the drawer needs a count.
-    local count = db.enabled.drawer and #db.history or 0
-    panel:SetProgress({total=3, missing=3-count, hideProgress=true,
-        progressTip="Recent side pulls saved (up to three). Click to toggle history."}, expanded)
-    -- SwicUI 1.9.1–1.9.2 ties the meter to the count. Reapply its layout
-    -- with an empty fill until those versions support the count-only option.
-    if db.enabled.drawer and (panel.bar.ratio or 0)>0 then
-        panel.bar.ratio = 0
-        panel.bar:Place()
-    end
 end
 
 local function open(index)
@@ -89,7 +92,7 @@ local function open(index)
         if db.enabled.drawer then panel:Slide(panel:GetHeight(), 0) else panel:Hide() end
     else
         local closed = not panel:IsShown()
-        updateBar(true)
+        if db.enabled.drawer then panel.bar:PointChevron(true) end
         draw()
         panel:Show()
         if closed and db.enabled.drawer then panel:Slide(0, panel:GetHeight()) end
@@ -110,7 +113,7 @@ function addon.setDrawer(enabled)
     if panel:IsClosing() then panel:Hide() end
     panel:SetDrawer(enabled)
     keepOpen()
-    updateBar(panel:IsShown())
+    if enabled then panel.bar:PointChevron(panel:IsShown()) end
     if panel:IsShown() then draw() end
 end
 
@@ -126,8 +129,7 @@ function addon.login()
     local opts = {
         id = "LeashViolation", title = "Leash Violation", tabs = tabs, standalone = true,
         sideDrawers = true, brand = "Leash Violation", drawerBackground = UI.media.."Skies\\citadel",
-        progressClick = function() open() end,
-        hidden = function() stopRefresh(); updateBar(false) end,
+        hidden = function() stopRefresh(); panel.bar:PointChevron(false) end,
         open = open, select = open, logo = logo, icon = icon,
         redraw = function()
             if not db.enabled.drawer or panel.bar.expanded then draw() else panel:Hide() end
@@ -135,8 +137,10 @@ function addon.login()
         minimapTip = "Left-click: history. Right-click: settings.",
     }
     panel = UI.new(opts, db)
+    measure = panel.ui.label(panel, 0, 0, 1, 1, "name", panel.theme.colors.white)
+    measure:Hide()
     openSettings = addon.settings(db, panel, opts, class)
-    updateBar(false)
+    panel.bar:SetShown(db.enabled.drawer)
     keepOpen()
     SLASH_LEASHVIOLATION1 = "/leash"
     SlashCmdList.LEASHVIOLATION = function(text)
@@ -150,13 +154,15 @@ function addon.record(mob, pet, pull, owner)
         table.insert(pull.mobs, mob)
     else
         pull = {at = time(), pet = pet or "Butt pulled", owner = owner, mobs = {mob}}
-        table.insert(db.history, 1, pull)
-        db.history[4] = nil
         local prefix = owner and owner..": " or ""
         addon.alert(prefix..(pet and "Possible pet pull: "..mob.." on "..pet or "Butt pulled: "..mob))
     end
-    local expanded = panel:IsShown() and not panel:IsClosing()
-    updateBar(expanded)
-    if expanded then draw() end
+    -- A fourth source can evict a pack while it is still gaining mobs.
+    local history = db.history
+    if pull ~= history[1] and pull ~= history[2] and pull ~= history[3] then
+        table.insert(history, 1, pull)
+        history[4] = nil
+    end
+    if panel:IsShown() and not panel:IsClosing() then draw() end
     return pull
 end

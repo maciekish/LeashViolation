@@ -18,7 +18,7 @@ end
 assert(panel.bar:IsShown() and panel.bar.expanded and panel.bar:GetHeight()==42)
 panel:Fire("OnUpdate",1)
 panel.options.redraw()
-panel.bar.progressButton:Click()
+SlashCmdList.LEASHVIOLATION()
 panel:Fire("OnUpdate",1)
 assert(not panel:IsShown() and not panel.bar.expanded and panel.bar:IsShown())
 
@@ -87,7 +87,8 @@ friend.combat, friend.victim = true, "pet"
 units.target = side
 tick(.2)
 assert(#history == 1 and #history[1].mobs == 2 and history[1].mobs[2] == friend.name)
-visible(date("%d %b %Y", at).."  ·  Biscuit  ·  +1 more")
+visible(date("%d %b %Y", at).."  ·  Biscuit")
+visible("Defias Watchman + 1")
 local row = sim.wow.find(function(f) return f.data and f.data.label == side.name end)
 row:Fire("OnEnter")
 assert(GameTooltip.line == "Defias Watchman\nDefias Evoker")
@@ -104,7 +105,7 @@ tick(1.1)
 alerts(1)
 plate(13, {id="new", name="Cavern Lurker", combat=true, victim="pet", threat={pet=3}})
 alerts(2)
-tick(2)
+tick(6)
 local obscured = plate(14, {id=sim.secret, name=sim.secret})
 obscured.combat, obscured.victim, obscured.threat = true, sim.secret, {pet=sim.secret}
 tick()
@@ -114,7 +115,7 @@ tick()
 alerts(3)
 assert(history[1].mobs[1] == "Unknown mob")
 plate(14, nil)
-tick(2)
+tick(6)
 units.pettarget = {id="last", name="Stonevault Brawler"}
 fire("UNIT_TARGET", "pet")
 units.pettarget.combat, units.pettarget.victim = true, "pet"
@@ -206,7 +207,7 @@ tick(.25)
 alerts(7)
 
 -- An ally's target can expose a body pull with enemy nameplates turned off.
-tick(2)
+tick(6)
 units.party1target = {id="ally", name="Side Patrol"}
 tick()
 units.party1target.combat, units.party1target.victim = true, "pet"

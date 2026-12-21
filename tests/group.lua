@@ -55,7 +55,7 @@ assert(sim.warnings[3]:find("Shield") and sim.warnings[3]:find("Wolf"))
 assert(not table.concat(db.trace.lines):find("Archer"))
 SlashCmdList.LEASHVIOLATION()
 sim.wow.find(function(f) return f.text=="Archer  ·  Pet pull" end)
-sim.wow.find(function(f) return f.text=="Medic  ·  Butt pulled  ·  +1 more" end)
+sim.wow.find(function(f) return f.text=="Medic  ·  Butt pulled" end)
 print("PASS: group-first combat, DPS, healer, tank pet, two identical pet names and separate history")
 
 tick(2)
@@ -68,7 +68,7 @@ expect(5, "unassigned member with identified tank or ignored Main Tank")
 assert(db.history[1].owner=="Spare")
 u.player.role, u.party2.mainTank = "NONE", nil
 u.party1.role, u.party2.role, u.party3.role = "NONE", "NONE", "NONE"
-tick(2)
+tick(6)
 pull(11, "party4")
 pull(12, "player")
 u.party3.role = hidden

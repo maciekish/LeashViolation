@@ -27,7 +27,7 @@ SlashCmdList.LEASHVIOLATION()
 sim.wow.find(function(f) return f.text == date("%d %b %Y", db.history[1].at).."  ·  Butt pulled" end)
 assert(db.history[1].mobs[1]=="Patrol 1")
 first.victim = "pet"
-tick(2)
+tick(6)
 expect(1, "Growl after a player pull is not a pet pull")
 
 -- One warning per source, even when a pet add arrives between two player adds.
@@ -100,7 +100,7 @@ u.pet = nil
 mob(12)
 sim.start()
 engage(12, "player")
-tick(2)
+tick(6)
 expect(4, "dungeon pull without a pet")
 SlashCmdList.LEASHVIOLATION("mark")
 local delayed = mob(13)
@@ -111,18 +111,18 @@ tick()
 delayed.victim = "player"
 fire("UNIT_TARGET", "nameplate13")
 expect(5, "missing the first victim one tick later")
-tick(2)
+tick(6)
 local restricted = mob(14)
 restricted.id, restricted.name = sim.secret, sim.secret
 engage(14, sim.secret, {player=3})
 expect(6, "missing unambiguous player tanking on a tracked plate")
 assert(db.history[1].mobs[1]=="Patrol 14")
-tick(2)
+tick(6)
 local detail = mob(15)
 detail.playerTanking = true
 engage(15, nil)
 expect(7, "missing player-only detailed tanking")
-tick(2)
+tick(6)
 u.party1target = {id="side", name="Side mob"}
 tick()
 u.party1target.combat, u.party1target.victim = true, "player"

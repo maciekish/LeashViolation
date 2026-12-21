@@ -5,6 +5,7 @@ local ticker, startedAt, packs, dungeon
 local opening, attacking, freshFight, petOnly, partyOnly
 local combat, sawMob, petFirst, petHit
 local watched = {party=true, none=true}
+local packSeconds = 5
 local partyCombat = {}
 local targets = {"target", "pettarget", "focus", "party1target", "party2target", "party3target", "party4target"}
 local allies = {"player", "party1", "party2", "party3", "party4",
@@ -193,7 +194,7 @@ local function record(unit, now, source)
     end
     -- Identically named pets and interleaved adds belong to separate packs.
     local pack = packs[source]
-    local previous = pack and now - pack.start < 1 and pack.owner == owner and pack.pet == pet and pack.pull
+    local previous = pack and now - pack.start <= packSeconds and pack.owner == owner and pack.pet == pet and pack.pull
     local pull = addon.record(mob, pet, previous, owner)
     if not previous then packs[source] = {start=now, pull=pull, owner=owner, pet=pet} end
     return previous and "grouped" or "alert"
