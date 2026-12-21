@@ -23,9 +23,10 @@ local function draw()
             icon = "I", color = panel.theme.colors.gold,
         }
     end
-    local before = panel:IsShown() and panel:GetHeight()
+    local drawer = db.enabled.drawer
+    local before = drawer and panel:IsShown() and panel:GetHeight()
     local transition = panel:Restore()
-    local start = panel:Layout(1, true)
+    local start = panel:Layout(1, drawer, #db.history.." / 3")
     panel:LayoutSearch(start, false)
     panel.foot:Hide()
     panel:Render({{key = "pulls", rows = rows}}, {
@@ -44,20 +45,38 @@ local function open(index)
     if index == 2 then
         openSettings()
     elseif panel:IsShown() and not panel:IsClosing() then
-        panel:Slide(panel:GetHeight(),0)
+        if db.enabled.drawer then panel:Slide(panel:GetHeight(), 0) else panel:Hide() end
     else
         local closed = not panel:IsShown()
         updateBar(true)
         draw()
         panel:Show()
-        if closed then panel:Slide(0,panel:GetHeight()) end
+        if closed and db.enabled.drawer then panel:Slide(0, panel:GetHeight()) end
     end
+end
+
+-- SwicUI registers floating panels both at creation and on mode changes.
+local function keepOpen()
+    for i = #UISpecialFrames, 1, -1 do
+        local name = UISpecialFrames[i]
+        if name == "LeashViolationPanel" or name == "LeashViolationSettingsPanel" then
+            table.remove(UISpecialFrames, i)
+        end
+    end
+end
+
+function addon.setDrawer(enabled)
+    if panel:IsClosing() then panel:Hide() end
+    panel:SetDrawer(enabled)
+    keepOpen()
+    updateBar(panel:IsShown())
+    if panel:IsShown() then draw() end
 end
 
 function addon.login()
     LeashViolationDB = LeashViolationDB or {history = {}, enabled = {}, classTheme = true}
     db = LeashViolationDB
-    db.enabled.drawer = true
+    db.enabled.drawer = db.enabled.drawer ~= false
     if db.enabled.minimap == nil then db.enabled.minimap = false end
     local _, class = UnitClass("player")
     if db.classTheme and UI.hasTheme(class) then
@@ -70,20 +89,14 @@ function addon.login()
         hidden = function() updateBar(false) end,
         open = open, select = open, logo = logo, icon = icon,
         redraw = function()
-            if panel.bar.expanded then draw() else panel:Hide() end
+            if not db.enabled.drawer or panel.bar.expanded then draw() else panel:Hide() end
         end,
         minimapTip = "Left-click: history. Right-click: settings.",
     }
     panel = UI.new(opts, db)
     openSettings = addon.settings(db, panel, opts, class)
     updateBar(false)
-    -- Escape never closes the drawer. Keep the settings dialog open too.
-    for i = #UISpecialFrames, 1, -1 do
-        local name = UISpecialFrames[i]
-        if name == "LeashViolationSettingsPanel" then
-            table.remove(UISpecialFrames, i)
-        end
-    end
+    keepOpen()
     SLASH_LEASHVIOLATION1 = "/leash"
     SlashCmdList.LEASHVIOLATION = function(text)
         local command = (text or ""):lower():match("^%s*(.-)%s*$")

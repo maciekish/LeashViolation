@@ -1,11 +1,38 @@
 # Leash Violation
 
-Private WoW: Forever test build. Requires **SwicUI** (tested with 1.9.1).
-Type **/leash** to show or hide the last three possible side pulls for your character.
-Use the chevron or count to expand or collapse the drawer. Drag its header to
-any edge to dock it, or into open space to float it. The counter shows how
-many of the three history slots are filled.
-Each row shows the mob, pet, date and local time. Hover for the whole pack.
+Did your pet make new friends in the next pack? **Leash Violation** gives
+you a private warning about likely pet pulls in five-player dungeons in
+**World of Warcraft: Forever**. It keeps the last three pulls per character,
+not a threat meter.
+
+[Download Leash Violation](https://github.com/maciekish/LeashViolation/releases/latest) ·
+[Required: SwicUI](https://github.com/maciekish/SwicUI/releases/latest)
+
+![Simulated drawer with three example pulls](docs/drawer.png)
+
+*Offline preview with sample pulls, using the Citadel theme.*
+
+## Install
+
+Install **SwicUI** separately (1.9.1 or newer; 1.9.2 fixes drawer alignment).
+In WowUp, use **Install from URL**
+with the [SwicUI](https://github.com/maciekish/SwicUI) and
+[Leash Violation](https://github.com/maciekish/LeashViolation) repository URLs.
+For a manual install, extract the two Forever release ZIPs into
+`_forever_/Interface/AddOns` so `SwicUI` and `LeashViolation` sit side by side.
+Restart the game after a first install.
+
+## History and settings
+
+Type **/leash** to toggle history. Each row shows the mob, pet, date and local
+time. Hover for the whole pack. The counter shows how many of the three
+history slots are filled.
+
+* **Drawer** (default): click the chevron or count to expand or collapse.
+  Drag the header against any edge to dock it, or away to float it.
+* **Window**: turn off **Settings → General → Drawer mode**. Open with
+  **/leash** and close with **×**. Each mode remembers its own placement.
+  Escape clears the settings search without closing either window.
 
 Click the gear or type **/leash settings** for a separate settings window.
 The scale slider there resizes both windows. Drag their headers independently.
@@ -18,7 +45,8 @@ separate on-screen warning switch, a test alert that never changes history,
 and an optional minimap button (left-click for history, right-click for settings).
 Muting both alert channels does not turn off logging. Settings are per character.
 
-In five-player dungeons a local warning and sound flag possible pet pulls.
+## What counts as a pull?
+
 Nothing is posted to group chat. The first second normally establishes the
 opening pack, including after a reload or pet replacement. Enemies already
 engaged are not reported for changing targets.
@@ -76,4 +104,8 @@ In a live dungeon, check that a normal tank opener and a mid-fight
 target swap stay quiet. Also test proximity from out of combat. For a genuine side pull, check the alert, the names and time in
 /leash, then reload and check that the history persists.
 
-Rebuild the original paw texture with `python3 tools/build_badge.py`.
+Rebuild the paw texture with `python3 tools/build_badge.py`. For the offline
+layout checks, keep Preflight v1.4.1 next to this checkout or set PREFLIGHT_DIR.
+Install its `tools/preview-requirements.txt` and run
+`python3 -B tools/preview.py /tmp/leash-previews`. Neither Preflight nor Python
+is needed in the game.

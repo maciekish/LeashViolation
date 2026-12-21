@@ -91,6 +91,7 @@ function addon.settings(saved, host, opts, class)
             {key="sound", label="Warning sound", detail="Choose and preview", icon="V", value=sound[2]},
             {key="test", label="Test alert", detail="Does not change history", icon="A",
                 value=test and "Preview" or "Muted", muted=not test},
+            {key="drawer", label="Drawer mode", detail="Off: open history in a window", on=db.enabled.drawer},
             {key="minimap", label="Minimap button", detail="Right-click for settings", on=db.enabled.minimap},
         }}
         local themes = {key="Theme", name="Theme", children=themeGroups(db, host.theme.id, class)}
@@ -117,6 +118,9 @@ function addon.settings(saved, host, opts, class)
             local id = (artistic and row.variant or row.preview).id
             host:SetTheme(id)
             f:SetTheme(id)
+        elseif row.key == "drawer" then
+            addon.setDrawer(not row.on)
+            draw()
         elseif row.key == "sound" then
             selectPage("Sound")
         elseif row.key == "test" then
