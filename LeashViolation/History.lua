@@ -132,15 +132,17 @@ function addon.login()
     end
 end
 
-function addon.record(mob, pet, samePack)
-    if samePack then
-        table.insert(db.history[1].mobs, mob)
+function addon.record(mob, pet, pull)
+    if pull then
+        table.insert(pull.mobs, mob)
     else
-        table.insert(db.history, 1, {at = time(), pet = pet, mobs = {mob}})
+        pull = {at = time(), pet = pet or "Butt pulled", mobs = {mob}}
+        table.insert(db.history, 1, pull)
         db.history[4] = nil
-        addon.alert("Possible pet pull: "..mob.." on "..pet)
+        addon.alert(pet and "Possible pet pull: "..mob.." on "..pet or "Butt pulled: "..mob)
     end
     local expanded = panel:IsShown() and not panel:IsClosing()
     updateBar(expanded)
     if expanded then draw() end
+    return pull
 end

@@ -1,2 +1,2 @@
 local library = os.getenv("SWICUI_DIR") or "../SwicUI"
-dofile(library.."/tests/coverage.lua")("LeashViolation", {"tests/run.lua", "tests/time.lua", "tests/settings.lua", "tests/trace.lua", "tests/opening.lua", "tests/aggro.lua"})
+dofile(library.."/tests/coverage.lua")("LeashViolation", {"tests/run.lua", "tests/time.lua", "tests/settings.lua", "tests/trace.lua", "tests/opening.lua", "tests/aggro.lua", "tests/player.lua"})

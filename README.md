@@ -2,8 +2,9 @@
 
 Did your pet make new friends in the next pack? **Leash Violation** gives
 you a private warning about likely pet pulls outdoors and in five-player dungeons in
-**World of Warcraft: Forever**. It keeps the last three pulls per character,
-not a threat meter.
+**World of Warcraft: Forever**. In dungeons it also warns when you pick up
+a fresh mob yourself. It keeps the last three pulls per character, not a
+threat meter.
 
 [Download Leash Violation](https://github.com/maciekish/LeashViolation/releases/latest) ·
 [Required: SwicUI](https://github.com/maciekish/SwicUI/releases/latest)
@@ -24,9 +25,10 @@ Restart the game after a first install.
 
 ## History and settings
 
-Type **/leash** to toggle history. Each row shows the mob, pet, date and how long
-ago the pull happened. The time updates live in seconds for the first minute,
-then in whole minutes. At 30 minutes it switches to the local time of the pull.
+Type **/leash** to toggle history. Each row shows the mob, the pet’s name or
+**Butt pulled**, the date and how long ago the pull happened. The time updates
+live in seconds for the first minute, then in whole minutes. At 30 minutes
+it switches to the local time of the pull.
 Hover for the whole pack. The counter shows how many of the three history
 slots are filled.
 
@@ -63,8 +65,16 @@ is visible, Leash can report “Unknown mob” when a targetless pet enters
 combat before you and starts tanking or takes a hit. These are
 estimates, not proof.
 
-Adds within a second share one warning and history entry. Nothing is
-posted to group chat. Raids, battlegrounds and arenas are excluded.
+**Butt pulled** is dungeon-only and works without a pet. Leash must see
+the mob idle before it enters combat, then see you as its first target or
+the first one tanking it. This works on an opener or an add during another
+fight. An earlier victim, conflicting threat, or a mob first seen already
+fighting rules it out. Keep enemy nameplates on. Both accidental and
+deliberate pulls can qualify.
+
+Adds within a second share one warning and history entry per source. Your
+pulls and your pet’s pulls stay separate. Nothing is posted to group chat.
+Raids, battlegrounds and arenas are excluded.
 
 Forever does not report intent or a definitive pull event. Deliberately sending
 your pet into a fresh pack can also trigger the warning. Hidden units, unavailable

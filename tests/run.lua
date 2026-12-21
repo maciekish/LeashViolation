@@ -32,7 +32,7 @@ end
 sim.kind = "party"
 units.pet = nil
 sim.start()
-assert(not sim.timer)
+assert(sim.timer, "player detection needs no pet in dungeons")
 units.pet = pet
 fire("UNIT_PET", "player")
 assert(sim.timer)
@@ -158,7 +158,7 @@ tick()
 alerts(5)
 units.pet = nil
 fire("UNIT_PET", "player")
-assert(not sim.timer)
+assert(sim.timer, "player detection stopped on pet dismissal")
 units.pet = pet
 fire("UNIT_PET", "player")
 assert(sim.timer)

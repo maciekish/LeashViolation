@@ -78,6 +78,7 @@ function UnitThreatSituation(ally, unit)
     return threat and threat[ally]
 end
 function UnitDetailedThreatSituation(ally, unit)
+    if ally == "player" then return get(unit).playerTanking end
     assert(ally=="pet")
     return get(unit).tanking
 end
