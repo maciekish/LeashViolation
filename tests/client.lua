@@ -13,8 +13,22 @@ end
 function sim.tick(seconds)
     sim.clock = sim.clock + (seconds or .2)
     if sim.timer then sim.timer() end
+    if sim.refresh and sim.refresh.due <= sim.clock then
+        local callback = sim.refresh.callback
+        sim.refresh = nil
+        callback()
+    end
 end
 C_Timer = {}
+function C_Timer.NewTimer(delay, callback)
+    assert(not sim.refresh and delay > 0)
+    sim.refresh = {due = sim.clock + delay, callback = callback}
+    function sim.refresh:Cancel()
+        assert(self == sim.refresh)
+        sim.refresh = nil
+    end
+    return sim.refresh
+end
 function C_Timer.NewTicker(delay, callback)
     assert(not sim.timer and delay == .2)
     sim.timer = callback
@@ -103,6 +117,7 @@ function sim.stop()
     assert(not sim.timer)
 end
 function sim.load()
+    sim.refresh = nil
     wow.reset()
     listeners = {}
     SlashCmdList = {}

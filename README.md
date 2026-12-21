@@ -24,9 +24,11 @@ Restart the game after a first install.
 
 ## History and settings
 
-Type **/leash** to toggle history. Each row shows the mob, pet, date and local
-time. Hover for the whole pack. The counter shows how many of the three
-history slots are filled.
+Type **/leash** to toggle history. Each row shows the mob, pet, date and how long
+ago the pull happened. The time updates live in seconds for the first minute,
+then in whole minutes. At 30 minutes it switches to the local time of the pull.
+Hover for the whole pack. The counter shows how many of the three history
+slots are filled.
 
 * **Drawer** (default): click the chevron or count to expand or collapse.
   Drag the header against any edge to dock it, or away to float it.

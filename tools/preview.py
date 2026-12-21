@@ -32,9 +32,9 @@ function Frame:GetUnboundedStringWidth()
     return measure(self.font, self.fs, self.text, self:GetEffectiveScale()/PixelUtil.GetPixelToUIUnitFactor())
 end
 local pulls = {
-    {at=1797794083,pet="Biscuit",mobs={"Stonevault Brawler"}},
-    {at=1797794042,pet="Biscuit",mobs={"Stonesplinter Trogg"}},
-    {at=1797794012,pet="Biscuit",mobs={"Defias Watchman","Defias Evoker"}},
+    {at=time()-58,pet="Biscuit",mobs={"Stonevault Brawler"}},
+    {at=time()-29*60,pet="Biscuit",mobs={"Stonesplinter Trogg"}},
+    {at=time()-30*60,pet="Biscuit",mobs={"Defias Watchman","Defias Evoker"}},
 }
 function scene(theme,view,zoom)
     LeashViolationDB = {theme=theme,enabled={drawer=view~="window"},history=view=="empty" and {} or pulls,scalePercent=75}

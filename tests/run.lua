@@ -82,7 +82,7 @@ assert(sim.warnings[1]:find("Defias Watchman") and sim.warnings[1]:find("Biscuit
 local at = time()
 assert(history[1].at == at and history[1].mobs[1] == side.name)
 visible("Defias Watchman")
-visible(date("%H:%M:%S", at))
+visible("0 seconds ago")
 friend.combat, friend.victim = true, "pet"
 units.target = side
 tick(.2)

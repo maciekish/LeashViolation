@@ -1,6 +1,6 @@
 local _, addon = ...
 local UI = SwicUI
-local db, panel, openSettings
+local db, panel, openSettings, refresh
 local icon = "Interface\\AddOns\\LeashViolation\\Paw"
 local tabs = {"History", "Settings"}
 
@@ -11,27 +11,55 @@ local function logo(parent, x, y, size)
     badge:SetTexture(icon)
 end
 
-local function draw()
-    local rows = {}
+local function timestamp(at, now)
+    local age = now - at
+    if age < 0 or age >= 30 * 60 then return date("%H:%M:%S", at) end
+    if age < 60 then
+        return age..(age == 1 and " second ago" or " seconds ago"), 1
+    end
+    local minutes = math.floor(age / 60)
+    return minutes..(minutes == 1 and " minute ago" or " minutes ago"), 60 - age % 60
+end
+
+local function stopRefresh()
+    if refresh then refresh:Cancel(); refresh = nil end
+end
+
+local function renderHistory(start)
+    stopRefresh()
+    local rows, now, delay = {}, time()
     for i, pull in ipairs(db.history) do
+        local value, wait = timestamp(pull.at, now)
+        if wait and (not delay or wait < delay) then delay = wait end
         local extra = #pull.mobs - 1
         local detail = date("%d %b %Y", pull.at).."  ·  "..pull.pet
         if extra > 0 then detail = detail.."  ·  +"..extra.." more" end
         rows[i] = {
             key = i, label = pull.mobs[1], tip = table.concat(pull.mobs, "\n"),
-            detail = detail, value = date("%H:%M:%S", pull.at),
+            detail = detail, value = value,
             icon = "I", color = panel.theme.colors.gold,
         }
     end
+    panel:Render({{key = "pulls", rows = rows}}, {
+        start = start, compact = true, flat = true, empty = "No side pulls recorded.",
+    })
+    -- Only wake when the next visible age changes. Leave the drawer animation alone.
+    if delay then
+        refresh = C_Timer.NewTimer(delay, function()
+            refresh = nil
+            if panel:IsShown() and not panel:IsClosing() then renderHistory(start) end
+        end)
+    end
+end
+
+local function draw()
     local drawer = db.enabled.drawer
     local before = drawer and panel:IsShown() and panel:GetHeight()
     local transition = panel:Restore()
     local start = panel:Layout(1, drawer, #db.history.." / 3")
     panel:LayoutSearch(start, false)
     panel.foot:Hide()
-    panel:Render({{key = "pulls", rows = rows}}, {
-        start = start, compact = true, flat = true, empty = "No side pulls recorded.",
-    })
+    renderHistory(start)
     if transition then panel:Reveal(transition)
     elseif before and before~=panel:GetHeight() then panel:Slide(before,panel:GetHeight()) end
 end
@@ -86,7 +114,7 @@ function addon.login()
         id = "LeashViolation", title = "Leash Violation", tabs = tabs, standalone = true,
         sideDrawers = true, brand = "Leash Violation", drawerBackground = UI.media.."Skies\\citadel",
         progressClick = function() open() end,
-        hidden = function() updateBar(false) end,
+        hidden = function() stopRefresh(); updateBar(false) end,
         open = open, select = open, logo = logo, icon = icon,
         redraw = function()
             if not db.enabled.drawer or panel.bar.expanded then draw() else panel:Hide() end
