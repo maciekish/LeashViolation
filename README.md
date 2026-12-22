@@ -32,7 +32,10 @@ your pet’s name or **Butt pulled**. Party rows show the member’s name and
 The time updates live in seconds for the first minute, then in whole minutes. At 30 minutes
 it switches to the local time of the pull.
 
-* **Drawer** (default): click the chevron to expand or collapse.
+* **Drawer** (default): hover over the bar to preview recent pulls.
+  Move away to close the preview, or click the chevron to keep it open.
+  Disable **Settings → General → Expand on hover** for click-only control.
+  Hover previews need SwicUI 1.11.0 or newer.
   Drag the header against any edge to dock it, or away to float it.
   A new pull opens a closed drawer for 60 seconds. The bar drains as
   it counts down. Another pull resets the minute, but extra mobs in

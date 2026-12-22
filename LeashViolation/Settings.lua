@@ -94,6 +94,12 @@ function addon.settings(saved, host, opts, class)
             {key="drawer", label="Drawer mode", detail="Off: open history in a window", on=db.enabled.drawer},
             {key="minimap", label="Minimap button", detail="Right-click for settings", on=db.enabled.minimap},
         }}
+        if host.ClaimDrawer then
+            table.insert(general.rows, 5, {
+                key="expandOnHover", label="Expand on hover", detail="Click the chevron to keep history open",
+                on=db.enabled.expandOnHover ~= false,
+            })
+        end
         local follow = db.classTheme
         if sync then follow=sync.follow end
         local themes = {key="Theme", name="Theme", children=themeGroups(follow, host.theme.id, class)}

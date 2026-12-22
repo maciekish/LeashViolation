@@ -124,11 +124,12 @@ local function updateCountdown()
     end
 end
 
-local function open(index)
+local function open(index, peek)
     if index == 2 then
         openSettings()
         return
     end
+    if not peek and panel.ClaimDrawer and panel:ClaimDrawer() then return end
     cancelCountdown()
     if panel:IsShown() and not panel:IsClosing() then
         if db.enabled.drawer then panel:Slide(panel:GetHeight(), 0) else panel:Hide() end
@@ -171,7 +172,8 @@ function addon.login()
     end
     local opts = {
         id = "LeashViolation", title = "Leash Violation", tabs = tabs, standalone = true,
-        sideDrawers = true, brand = "Leash Violation", drawerBackground = UI.media.."Skies\\citadel",
+        sideDrawers = true, hoverExpand = true, brand = "Leash Violation",
+        drawerBackground = UI.media.."Skies\\citadel",
         hidden = function()
             cancelCountdown()
             stopRefresh()
@@ -214,7 +216,9 @@ function addon.record(mob, pet, pull, owner)
         history[4] = nil
     end
     local closed = not panel:IsShown() or panel:IsClosing()
-    local automatic = fresh and db.enabled.drawer and (closed or deadline)
+    -- A fresh pull takes over a temporary preview, but never a pinned drawer.
+    local automatic = fresh and db.enabled.drawer and
+        (closed or deadline or (panel.ClaimDrawer and panel:ClaimDrawer()))
     if automatic and closed then open()
     elseif not closed then draw() end
     if automatic then

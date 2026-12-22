@@ -35,6 +35,14 @@ assert(main:GetScale()==.85 and db.x==27 and db.y==-42)
 wow.find(function(f) return f.tip=="Settings" end):Click()
 local settings = LeashViolationSettingsPanel
 assert(settings:IsShown() and main:IsShown() and label("Scale"))
+assert(main.options.hoverExpand, "history must opt in to SwicUI hover expansion")
+if main.ClaimDrawer then
+    assert(row("expandOnHover").data.on and not db.enabled.drawer)
+    row("expandOnHover"):Click()
+    assert(db.enabled.expandOnHover==false and not row("expandOnHover").data.on)
+else
+    assert(not label("Expand on hover"), "an older library cannot preview drawers")
+end
 -- Mirror Forever's CloseSpecialWindows without consuming the key.
 local other = CreateFrame("Frame", "LeashTestOtherWindow", UIParent)
 table.insert(UISpecialFrames, other:GetName())
@@ -150,6 +158,11 @@ SlashCmdList.LEASHVIOLATION("settings")
 escape()
 assert(LeashViolationSettingsPanel:IsShown() and not LeashViolationPanel:IsShown())
 assert(not row("message").data.on and row("sound").data.value=="Map ping")
+if LeashViolationPanel.ClaimDrawer then
+    assert(not row("expandOnHover").data.on and db.enabled.expandOnHover==false)
+    row("expandOnHover"):Click()
+    assert(row("expandOnHover").data.on and db.enabled.expandOnHover==true)
+end
 sim.start()
 sim.tick(2)
 local nextMob = sim.plate(2,{id="patrol",name="Defias Pillager"})

@@ -179,3 +179,56 @@ assert(p:IsShown() and not p:IsClosing())
 meter(p)
 sim.stop()
 print("PASS: native chevron dismissal, fresh pull during auto-close, minimap reopen")
+
+if p.ClaimDrawer then
+    toggle(p)
+    local overBar, overList = false, false
+    function p.bar:IsMouseOver() return overBar end
+    function p:IsMouseOver() return overList end
+    local function hover(active)
+        overBar = active
+        p.bar:Fire(active and "OnEnter" or "OnLeave")
+        p.bar.hoverDriver:Fire("OnUpdate", .3)
+        settle(p)
+    end
+    db.enabled.expandOnHover = false
+    hover(true)
+    assert(not p:IsShown())
+    hover(false)
+    db.enabled.expandOnHover = nil
+    hover(true)
+    assert(p:IsShown() and p:IsPeeking() and not sim.countdown)
+    overList = true
+    hover(false)
+    assert(p:IsShown(), "crossing onto the pull list dismissed the preview")
+    overList = false
+    hover(false)
+    assert(not p:IsShown())
+    hover(true)
+    chevron(p):Click()
+    hover(false)
+    assert(p:IsShown() and not sim.countdown, "chevron did not pin the preview")
+    toggle(p)
+    hover(true)
+    SlashCmdList.LEASHVIOLATION()
+    hover(false)
+    assert(p:IsShown() and not p:IsPeeking(), "slash command did not pin the preview")
+    toggle(p)
+    hover(true)
+    LeashViolationMinimapButton:Click("LeftButton")
+    hover(false)
+    assert(p:IsShown() and not p:IsPeeking(), "minimap did not pin the preview")
+    toggle(p)
+    sim.start()
+    sim.tick(2)
+    hover(true)
+    pull()
+    hover(false)
+    assert(p:IsShown() and sim.countdown, "mouse exit stole a fresh pull")
+    meter(p,1)
+    sim.stop()
+    sim.tick(60)
+    settle(p)
+    assert(not p:IsShown() and not sim.countdown)
+    print("PASS: hover opt-out, temporary history, pinning and a pull during preview")
+end
