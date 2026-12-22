@@ -1,4 +1,5 @@
 local _, addon = ...
+local L = addon.L
 local frame = CreateFrame("Frame")
 local plates, seen, tracked = {}, {}, {}
 local ticker, startedAt, packs, dungeon
@@ -38,15 +39,15 @@ function addon.traceCommand(command)
     if command == "mark" or command == "debug off" then
         log(command == "mark" and "MARK" or "STOP")
         trace.enabled = false
-        print("Leash Violation: trace frozen. /reload after combat to save it. /leash debug on resumes.")
+        print("Leash Violation: "..L("trace frozen. /reload after combat to save it. /leash debug on resumes."))
     elseif command == "debug on" then
         trace.enabled = true
         samples, heartbeat = {}, nil
         log("RESUME", ticker and "watching" or "inactive")
-        print("Leash Violation: recording. /leash mark freezes the trace.")
+        print("Leash Violation: "..L("recording. /leash mark freezes the trace."))
     elseif command == "debug" then
-        print(("Leash Violation: %s (%d/1024). /leash mark to freeze, /leash debug on to resume.")
-            :format(trace.enabled and "recording" or "frozen", #trace.lines))
+        print("Leash Violation: "..L("%s (%d/1024). /leash mark to freeze, /leash debug on to resume.",
+            L(trace.enabled and "recording" or "frozen"), #trace.lines))
     else
         return false
     end
@@ -198,7 +199,7 @@ local function record(unit, now, source)
         owner = readable(UnitName(member)) or "Party "..member:sub(-1)
     end
     if source == "pet" or owners[source] then
-        pet = readable(UnitName(source)) or (owner and "Pet" or "your pet")
+        pet = readable(UnitName(source)) or (owner and "Party pet" or "your pet")
     end
     -- Identically named pets and interleaved adds belong to separate packs.
     local pack = packs[source]
@@ -472,7 +473,7 @@ local function scan()
         and (petHit or (readable(UnitThreatSituation("pet")) or 0) >= 2) then
         petFirst = false
         log("OPENER", (petHit and "pet hit" or "pet tanking").." without a known mob")
-        addon.alert("Unseen mob on your pet")
+        addon.alert(L("Unseen mob on your pet"))
     end
     if next(packs) then opening = nil end
     if opening and confirm then

@@ -87,7 +87,7 @@ end
 
 themes = [t.id for t in lua.globals().SwicUI.themes.values()]
 themes += [t + ":art" for t in themes]
-views = ("drawer", "empty", "window", "bar", "countdown", "top", "bottom", "left", "right", "General", "Theme", "Sound")
+views = ("drawer", "empty", "window", "bar", "countdown", "top", "bottom", "left", "right", "General", "Theme", "Sound", "Language")
 warnings = []
 for theme in themes:
     for view in views:

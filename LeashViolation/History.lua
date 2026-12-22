@@ -1,5 +1,5 @@
 local _, addon = ...
-local UI = SwicUI
+local UI, L = SwicUI, addon.L
 local db, panel, openSettings, refresh, measure
 local countdown, ticker, deadline
 local duration = 60
@@ -17,10 +17,10 @@ local function timestamp(at, now)
     local age = now - at
     if age < 0 or age >= 30 * 60 then return date("%H:%M:%S", at) end
     if age < 60 then
-        return age..(age == 1 and " second ago" or " seconds ago"), 1
+        return L(age == 1 and "%d second ago" or "%d seconds ago", age), 1
     end
     local minutes = math.floor(age / 60)
-    return minutes..(minutes == 1 and " minute ago" or " minutes ago"), 60 - age % 60
+    return L(minutes == 1 and "%d minute ago" or "%d minutes ago", minutes), 60 - age % 60
 end
 
 local function stopRefresh()
@@ -43,6 +43,21 @@ local function packName(name, extra)
     return name.."…"..suffix
 end
 
+-- Localize only our own placeholders; never translate a real name like "Hunter".
+local function ownerName(owner)
+    local n = owner and owner:match("^Party ([1-4])$")
+    return n and L("Party %s", n) or owner
+end
+
+local function petName(pet)
+    if pet == "Butt pulled" or pet == "your pet" or pet == "Party pet" then return L(pet) end
+    return pet
+end
+
+local function mobName(mob)
+    return mob == "Unknown mob" and L(mob) or mob
+end
+
 local function renderHistory(start)
     stopRefresh()
     local rows, now, delay = {}, time()
@@ -50,21 +65,24 @@ local function renderHistory(start)
         local value, wait = timestamp(pull.at, now)
         if wait and (not delay or wait < delay) then delay = wait end
         local extra = #pull.mobs - 1
-        local detail = date("%d %b %Y", pull.at).."  ·  "..pull.pet
-        local tip = table.concat(pull.mobs, "\n")
+        local detail = date("%d %b %Y", pull.at).."  ·  "..petName(pull.pet)
+        local names = {}
+        for index, mob in ipairs(pull.mobs) do names[index] = mobName(mob) end
+        local tip = table.concat(names, "\n")
         if pull.owner then
-            tip = detail.."  ·  "..pull.owner.."\n"..tip
-            detail = pull.owner.."  ·  "..(pull.pet == "Butt pulled" and "Butt pulled" or "Pet pull")
+            local owner = ownerName(pull.owner)
+            tip = detail.."  ·  "..owner.."\n"..tip
+            detail = owner.."  ·  "..L(pull.pet == "Butt pulled" and "Butt pulled" or "Pet pull")
         end
         rows[i] = {
-            key = i, label = pull.mobs[1], tip = tip,
-            name = extra > 0 and packName(pull.mobs[1], extra) or nil,
+            key = i, label = names[1], tip = tip,
+            name = extra > 0 and packName(names[1], extra) or nil,
             detail = detail, value = value,
             icon = "I", color = panel.theme.colors.gold,
         }
     end
     panel:Render({{key = "pulls", rows = rows}}, {
-        start = start, compact = true, flat = true, empty = "No side pulls recorded.",
+        start = start, compact = true, flat = true, empty = L("No side pulls recorded."),
     })
     -- Only wake when the next visible age changes. Leave the drawer animation alone.
     if delay then
@@ -171,7 +189,7 @@ function addon.login()
         db.theme = db.theme and db.theme:match(":art$") and UI.variants[class].id or class
     end
     local opts = {
-        id = "LeashViolation", title = "Leash Violation", tabs = tabs, standalone = true,
+        id = "LeashViolation", title = "Leash Violation", translate = L, tabs = tabs, standalone = true,
         sideDrawers = true, hoverExpand = true, brand = "Leash Violation",
         drawerBackground = UI.media.."Skies\\citadel",
         hidden = function()
@@ -206,8 +224,9 @@ function addon.record(mob, pet, pull, owner)
         table.insert(pull.mobs, mob)
     else
         pull = {at = time(), pet = pet or "Butt pulled", owner = owner, mobs = {mob}}
-        local prefix = owner and owner..": " or ""
-        addon.alert(prefix..(pet and "Possible pet pull: "..mob.." on "..pet or "Butt pulled: "..mob))
+        local prefix = owner and ownerName(owner)..": " or ""
+        addon.alert(prefix..(pet and L("Possible pet pull: %s on %s", mobName(mob), petName(pet))
+            or L("Butt pulled: %s", mobName(mob))))
     end
     -- A fourth source can evict a pack while it is still gaining mobs.
     local history = db.history
