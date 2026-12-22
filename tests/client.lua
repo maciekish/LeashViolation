@@ -63,6 +63,8 @@ function GetPartyAssignment(assignment, unit)
     assert(assignment == "MAINTANK")
     return get(unit).mainTank or false
 end
+function sim.ownerGUID(unit) return get(unit).owner end
+UnitOwnerGUID = sim.ownerGUID
 function UnitGUID(unit) return get(unit).id end
 function UnitAffectingCombat(unit) return get(unit).combat end
 function UnitCanAttack(_, unit) return not get(unit).friendly end
@@ -119,6 +121,10 @@ function sim.plate(index, data)
     units[unit] = data
     if data then sim.fire("NAME_PLATE_UNIT_ADDED", unit) end
     return data
+end
+-- Keep normal scans running while an enemy stands idle for one second.
+function sim.idle(seconds)
+    for i=1,(seconds or 1)*4 do sim.tick(.25) end
 end
 function sim.start()
     units.player.combat = true

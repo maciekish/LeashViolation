@@ -25,6 +25,7 @@ u.partypet2 = {name="Wolf", player=true, otherPet=true}
 local own = u.pet
 u.pet = nil
 idle(1)
+sim.idle()
 u.party2.combat = true
 fire("UNIT_FLAGS", "party2")
 pull(1, "party2")
@@ -38,6 +39,7 @@ expect(1, "joining combat repeated the pull")
 u.party2.combat = false
 fire("UNIT_FLAGS", "party2")
 for i=2,7 do idle(i) end
+sim.idle()
 pull(2, "party1")
 pull(2, "party3")
 pull(2, "partypet1")
@@ -62,6 +64,7 @@ print("PASS: group-first combat, DPS, healer, tank pet, two identical pet names 
 tick(2)
 u.player.role, u.party1.role, u.party2.mainTank = "TANK", "DAMAGER", true
 for i=8,14 do idle(i) end
+sim.idle()
 pull(8, "player")
 pull(9, "party2")
 pull(10, "party4")
@@ -69,7 +72,7 @@ expect(5, "unassigned member with identified tank or ignored Main Tank")
 assert(db.history[1].owner=="Spare")
 u.player.role, u.party2.mainTank = "NONE", nil
 u.party1.role, u.party2.role, u.party3.role = "NONE", "NONE", "NONE"
-tick(6)
+sim.idle(6)
 pull(11, "party4")
 pull(12, "player")
 u.party3.role = hidden
@@ -83,6 +86,7 @@ tick(2)
 u.party2.role, u.party3.role = "DAMAGER", "HEALER"
 u.party1.role = "TANK"
 for i=15,22 do idle(i) end
+sim.idle()
 pull(15, "party2", {party1=3})
 pull(16, nil, {party1=3})
 pull(16, "party2")
@@ -101,6 +105,7 @@ expect(8, "sole tanking evidence for another player and pet")
 assert(db.history[1].owner=="Shield" and db.history[2].owner=="Archer")
 tick(2)
 local late = idle(24)
+sim.idle()
 pull(24, nil)
 tick()
 late.victim = "party3"
@@ -109,6 +114,7 @@ expect(9, "delayed first victim")
 tick(2)
 u.partypet2target = {id="remote", name="Side mob"}
 tick()
+sim.idle()
 u.partypet2target.combat, u.partypet2target.victim = true, "partypet2"
 tick()
 expect(10,"party pet target without a plate")
@@ -120,6 +126,7 @@ for _,zone in ipairs({"none","raid","arena","pvp","scenario"}) do
     sim.kind, u.pet = zone, own
     idle(25)
     idle(26)
+    sim.idle()
     sim.start()
     tick()
     pull(25, "party3")
@@ -134,10 +141,12 @@ print("PASS: no group warnings outside five-player dungeons")
 fire("PLAYER_LEAVING_WORLD")
 sim.kind = "party"
 idle(27)
+sim.idle()
 sim.start()
 pull(27, "party1", {party1=3})
 tick(8)
 for i=28,31 do idle(i) end
+sim.idle()
 pull(28, "party2", {party2=3})
 pull(29, "party3", {party3=3})
 pull(30, "party1", {party1=3})
@@ -154,10 +163,12 @@ print("PASS: DPS and healer pulled separate fresh adds during tank fight, two sw
 
 tick(2)
 local detail = idle(32)
+sim.idle()
 detail.detail = {partypet1={hidden,3}}
 pull(32, nil, {partypet1=hidden})
 expect(13, "party pet with only detailed status available")
 local mine = idle(33)
+sim.idle()
 mine.detail = {pet={hidden,3}}
 pull(33, nil, {pet=hidden})
 expect(14, "own pet with only detailed status available")
@@ -168,7 +179,7 @@ u.nameplate34 = {id="before", name="Already engaged", combat=true, victim="party
 u.nameplate35 = {id="new", name="Resting"}
 fire("PLAYER_ENTERING_WORLD")
 sim.start()
-tick(2)
+sim.idle(2)
 expect(14, "already engaged on reload")
 pull(35, "party3")
 expect(15, "idle nameplate already present on reload")
@@ -186,6 +197,7 @@ for _, entry in ipairs({"player", "pet", "reload"}) do
     tick(2)
     u.party2target = {id=entry, name="Hidden add"}
     tick()
+    sim.idle()
     if entry=="player" then
         u.player.combat = false
         fire("PLAYER_REGEN_ENABLED")
@@ -214,10 +226,12 @@ u.party1.role, u.party2.role = "TANK", hidden
 sim.start()
 local prior = #sim.warnings
 idle(36)
+sim.idle()
 pull(36, "party2")
 expect(prior+1, "restricted role but another player is the assigned tank")
 u.party2.mainTank = true
 idle(37)
+sim.idle()
 pull(37, "party2")
 expect(prior+1, "explicit Main Tank with a hidden role")
 sim.stop()
@@ -226,11 +240,13 @@ sim.start()
 tick(2)
 local start = #sim.warnings
 idle(38)
+sim.idle()
 pull(38, "pet", {party1=1,pet=3})
 pull(38, "pet", {pet=3})
 tick()
 expect(start, "competing tank threat on a newly engaged pet victim")
 idle(39)
+sim.idle()
 pull(39, "pet", {party1=0,pet=3})
 expect(start+1, "zero threat should not block a direct pet victim")
 sim.stop()

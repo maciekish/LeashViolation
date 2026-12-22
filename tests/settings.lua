@@ -125,6 +125,7 @@ assert(#sim.warnings==1 and sim.sounds==0 and #db.history==1 and db.history[1]==
 sim.start()
 sim.tick(2)
 local add = sim.plate(1,{id="extra",name="Defias Cutpurse"})
+sim.idle()
 add.combat, add.victim = true, "pet"
 sim.tick()
 assert(#db.history==2 and #sim.warnings==1 and sim.sounds==0 and label("Defias Cutpurse"))
@@ -166,6 +167,7 @@ end
 sim.start()
 sim.tick(2)
 local nextMob = sim.plate(2,{id="patrol",name="Defias Pillager"})
+sim.idle()
 nextMob.combat, nextMob.victim = true, "pet"
 sim.tick()
 assert(sim.sounds==9 and sim.lastKit==3175 and #sim.warnings==1 and #db.history==3)

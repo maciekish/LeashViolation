@@ -52,6 +52,7 @@ fire("UNIT_TARGET", "nameplate1")
 plate(1, nil)
 plate(3, tankMob)
 local fresh = plate(4, {id="four", name="Tank pull"})
+sim.idle()
 fresh.combat, fresh.victim = true, "party1"
 fire("UNIT_TARGET", "nameplate4")
 fresh.victim, fresh.threat = "pet", {pet=3}
@@ -71,6 +72,7 @@ units.pettarget = opener
 SlashCmdList.LEASHVIOLATION()
 local side = plate(10, {id="ten", name="Defias Watchman"})
 local friend = plate(11, {id="eleven", name="Defias Evoker"})
+sim.idle()
 side.combat = true
 fire("UNIT_FLAGS", "nameplate10")
 tick(.3)
@@ -98,15 +100,20 @@ alerts(1)
 print("PASS: mid-fight body pull, late victim, live UI, alias deduplication and one alarm per pack")
 
 local late = plate(12, {id="late", name="No early target"})
+sim.idle()
 late.combat = true
 tick()
 late.victim = "pet"
 tick(1.1)
 alerts(1)
-plate(13, {id="new", name="Cavern Lurker", combat=true, victim="pet", threat={pet=3}})
+local lurker = plate(13, {id="new", name="Cavern Lurker"})
+sim.idle()
+lurker.combat, lurker.victim, lurker.threat = true, "pet", {pet=3}
+fire("UNIT_FLAGS","nameplate13")
 alerts(2)
 tick(6)
 local obscured = plate(14, {id=sim.secret, name=sim.secret})
+sim.idle()
 obscured.combat, obscured.victim, obscured.threat = true, sim.secret, {pet=sim.secret}
 tick()
 alerts(2)
@@ -118,6 +125,7 @@ plate(14, nil)
 tick(6)
 units.pettarget = {id="last", name="Stonevault Brawler"}
 fire("UNIT_TARGET", "pet")
+sim.idle()
 units.pettarget.combat, units.pettarget.victim = true, "pet"
 tick()
 alerts(4)
@@ -154,6 +162,7 @@ tick(3)
 alerts(4)
 units.pettarget.combat = false
 tick()
+sim.idle()
 units.pettarget.combat = true
 tick()
 alerts(5)
@@ -171,6 +180,7 @@ print("PASS: saved history, mid-combat reload, re-engagement, pet dismissal and 
 sim.start()
 tick(2)
 local hidden = plate(20, {id="public", name="Wandering Patrol"})
+sim.idle()
 hidden.id, hidden.combat, hidden.victim, hidden.threat = sim.secret, true, "pet", {pet=sim.secret}
 tick()
 alerts(6)
@@ -180,6 +190,7 @@ tick(2)
 alerts(6)
 plate(20, nil)
 local lost = plate(21, {id="lost", name="Lost from view"})
+sim.idle()
 plate(21, nil)
 tick(4)
 lost.combat, lost.victim, lost.threat = true, "pet", {pet=3,party1=1}
@@ -188,6 +199,7 @@ alerts(6)
 
 -- An early victim other than our pet takes priority over later changes.
 local tanked = plate(22, {id="tank", name="Pack leader"})
+sim.idle()
 tanked.combat, tanked.victim, tanked.threat = true, "party1", {pet=3}
 fire("UNIT_TARGET", "nameplate22")
 tanked.victim = "pet"
@@ -199,6 +211,7 @@ unknown.threat.pet = 3
 tick()
 alerts(6)
 local slow = plate(24, {id="slow", name="Late Patrol"})
+sim.idle()
 slow.combat = true
 tick()
 tick(.7)
@@ -210,6 +223,7 @@ alerts(7)
 tick(6)
 units.party1target = {id="ally", name="Side Patrol"}
 tick()
+sim.idle()
 units.party1target.combat, units.party1target.victim = true, "pet"
 tick()
 alerts(8)

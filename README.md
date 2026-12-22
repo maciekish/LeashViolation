@@ -64,22 +64,25 @@ Keep enemy nameplates on for the best coverage. Leash watches visible
 enemies and your target, focus, pet target and party targets. In a dungeon
 it also checks party pets’ targets and can warn before you enter combat.
 Your pet does not need to attack to trigger a warning.
-A new mob targeting your pet first can trigger an alert immediately.
-A mob already seen targeting someone else doesn't count if your pet
-takes over later. Reloads and pet replacements establish a new baseline.
 
-When direct comparisons are unavailable, Leash looks for pet ownership
-and tanking signals. A moving pet with no target and the same newly
-engaged mob on two scans can also indicate a proximity pull. If no new mob
-is visible, Leash can report “Unknown mob” when a targetless pet enters
-combat before you and starts tanking or takes a hit. These are
-estimates, not proof.
+**Each enemy is evaluated separately.** Before a pull can count, Leash
+must have seen that enemy idle and attackable for at least a second.
+The second is **before** aggro, not a delay on the warning. Leash skips
+enemies with a readable owner and those first seen in combat. It does
+not use a list of mobs, dungeon names or a fight-wide cooldown. A real
+patrol can still count in the middle of a wave of summoned adds.
 
-**Dungeon rule: each new enemy counts separately.** Leash must see an
-enemy idle before attributing a pull to a player or another member’s pet.
-It checks the first victim or sole tanking signal, even when the group
-is already fighting a different pack. An earlier victim, conflicting threat
-or a mob first seen already fighting prevents that attribution.
+The same check applies to your pet outdoors, your pet in a dungeon,
+and the rest of the dungeon party. A different first victim or conflicting
+threat in a dungeon rules out a later swap. Reloads and pet replacements
+establish a new baseline. A moving, targetless pet can also trigger a
+proximity warning when the same qualifying mob appears on two scans.
+If no new mob is visible and your targetless pet enters combat before you
+and takes a hit or starts tanking, **Unseen mob on your pet** is a heads-up
+only. It never opens the drawer or changes pull history or its countdown.
+
+**Dungeon attribution** uses the first victim or sole tanking signal,
+even when the party is already fighting a different pack.
 
 * **Tank** or **Main Tank**: no player warning. A later aggro switch does
   not count as a pull.
@@ -98,7 +101,11 @@ Nothing is posted to group chat. Raids, battlegrounds and arenas are excluded.
 
 Forever does not report intent or a definitive pull event. Deliberately sending
 your pet into a fresh pack can also trigger the warning. Hidden units, unavailable
-combat data, or a mob that immediately runs to someone else can cause misses.
+combat data or less than a second of visibility before aggro can cause
+misses. A scripted add that has no visible owner and stands idle long
+enough can look like a regular mob. Before the fight Leash uses nameplate
+events, not background polling. A combat transition that the client never
+exposes between observations cannot be detected.
 
 ## Investigating a missed pull
 

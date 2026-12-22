@@ -13,29 +13,35 @@ local function has(...)
     error("Missing diagnostic: "..table.concat({...}, ", "))
 end
 
--- Both adds come into view already chasing the pet. The owner has a zero
+-- Both patrols start chasing the pet. The owner has a zero
 -- entry on one threat list; the other list is restricted. No pet attack.
 units.pettarget = {id="opener", name="Original pack", combat=true, victim="party1"}
 sim.start()
 tick(2)
 units.pet.speed, units.pet.combat = 7, true
 tick()
-plate(1, {id="private-1", name="Scout", combat=true, victim="pet", threat={pet=3,player=0}})
-plate(2, {id="private-2", name="Sentry", combat=true, victim="pet", threat={pet=sim.secret}})
+local scout = plate(1, {id="private-1", name="Scout"})
+local sentry = plate(2, {id="private-2", name="Sentry"})
+sim.idle()
+scout.combat, scout.victim, scout.threat = true, "pet", {pet=3,player=0}
+sentry.combat, sentry.victim, sentry.threat = true, "pet", {pet=sim.secret}
+fire("UNIT_FLAGS","nameplate1")
+fire("UNIT_FLAGS","nameplate2")
 units.pet.speed = 0
 tick(5.2)
 assert(#sim.warnings==1 and #db.history==1 and sim.sounds==1)
 assert(table.concat(db.history[1].mobs,",")=="Scout,Sentry")
 has("PLAYER_REGEN_DISABLED", "party", "watching", "enemies=true")
-has("Original pack", "other-victim")
+has("Original pack", "unwitnessed")
 has("moving=true")
 has("moving=false")
-has("Scout", "first=unseen", "victim=pet", "threat=3", "alert")
+has("Scout", "first=idle", "victim=pet", "threat=3", "alert")
 has("Sentry", "victim=pet", "threat=hidden", "grouped")
 print("PASS: owner zero and restricted threat no longer mask the first victim")
 
 -- Threat events can expose a first victim between polls.
 local brief = plate(7, {id="brief", name="Lookout"})
+sim.idle()
 brief.combat, brief.victim, brief.threat = true, "pet", {pet=3}
 fire("UNIT_THREAT_LIST_UPDATE", "nameplate7")
 has("UNIT_THREAT_LIST_UPDATE", "Lookout", "victim=pet", "threat=3", "alert")
@@ -45,6 +51,7 @@ tick()
 has("Lookout", "victim=player", "alert")
 assert(#db.history==2 and db.history[1].mobs[1]=="Lookout")
 local early = plate(3, {id="private-3",name="Delayed target"})
+sim.idle()
 early.combat, early.threat = true, {pet=0}
 fire("UNIT_FLAGS", "nameplate3")
 early.victim, early.threat.pet = "pet", 3
@@ -54,10 +61,12 @@ has("Delayed target", "victim=pet", "grouped")
 assert(#db.history[1].mobs==2)
 tick(5)
 local late = plate(4, {id="private-4",name="Flanker"})
+sim.idle()
 late.combat, late.victim = true, "pet"
 fire("UNIT_TARGET", "nameplate4")
 has("Flanker", "first=idle", "victim=pet", "alert")
 local extra = plate(5, {id="private-5", name="Patrol"})
+sim.idle()
 extra.combat, extra.victim = true, "pet"
 tick()
 has("Patrol", "grouped")
@@ -70,7 +79,7 @@ fire("UNIT_TARGET", "pet")
 plate(6, {id=sim.secret, name=sim.secret, combat=true, victim=sim.secret})
 tick()
 has("pettarget", "no-id")
-has("nameplate6", "id=hidden", "victim=hidden", "waiting")
+has("nameplate6", "id=hidden", "victim=hidden", "unwitnessed")
 has("moving=hidden")
 units.party1target = {id=sim.secret, name="Unknown patrol", combat=true, victim="pet", threat={pet=3}}
 tick()
@@ -128,6 +137,7 @@ assert(sim.timer and #sim.warnings==3, "reload treated the visible fight as a fr
 tick(2)
 assert(#lines==n and not db.trace.enabled and #db.history==3)
 local valid = plate(8, {id="eight",name="Still working"})
+sim.idle()
 valid.combat, valid.victim = true, "pet"
 tick()
 assert(#lines==n and #db.history==3 and db.history[1].mobs[1]=="Still working" and #sim.warnings==4)

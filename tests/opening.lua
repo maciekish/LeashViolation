@@ -5,6 +5,14 @@ local db, hidden = LeashViolationDB, sim.secret
 local function chaser()
     return {id=hidden, name=hidden, combat=true, victim=hidden}
 end
+local function approach()
+    local mob = chaser()
+    mob.combat, mob.victim = false, nil
+    plate(1,mob)
+    sim.idle()
+    mob.combat, mob.victim = true, hidden
+    return mob
+end
 local function entry()
     sim.start()
     units.pet.speed = hidden
@@ -21,6 +29,11 @@ units.party1target = units.player
 units.pet.speed, units.pet.combat = 7, true
 plate(1, chaser())
 entry()
+expect(0, "already engaged plate bypassed the idle rule")
+sim.stop()
+units.pet.speed = 7
+approach()
+entry()
 expect(1, "expected warning at first poll, before the attack event")
 tick(1.504)
 fire("PET_ATTACK_START")
@@ -30,16 +43,18 @@ assert(db.history[1].mobs[1]=="Unknown mob" and sim.warnings[1]:find("Possible p
 assert(table.concat(db.trace.lines, "\n"):find("body%-pull"))
 fire("PET_ATTACK_STOP")
 sim.stop()
-print("PASS: marked targetless opener warns before the later attack despite hidden data")
+print("PASS: witnessed targetless opener warns before the later attack despite hidden data")
 
 -- No recording required. Keep a readable pre-combat name for the life
 -- of a plate only. A recycled plate must not inherit the former name.
 SlashCmdList.LEASHVIOLATION("mark")
 local saved = table.concat(db.trace.lines)
 local first = plate(1, {id="first",name="Cave Bat"})
-first.id, first.name, first.combat, first.victim = hidden, hidden, true, hidden
 plate(2, {id="old", name="Stale mob"})
-plate(2, chaser())
+local second = plate(2, {id=hidden,name=hidden})
+sim.idle()
+first.id, first.name, first.combat, first.victim = hidden, hidden, true, hidden
+second.combat, second.victim = true,hidden
 units.pet.speed = 7
 entry()
 tick(2)
@@ -53,7 +68,7 @@ plate(2, nil)
 print("PASS: pack grouping, plate-bound names, frozen trace and no duplicate warnings")
 
 local function quiet(why, setup, beforeTick)
-    local mob = plate(1, chaser())
+    local mob = approach()
     units.pet.speed, units.pet.combat = 7, true
     units.party1.combat, units.pettarget, units.target = false, nil, nil
     if setup then setup(mob) end
@@ -75,7 +90,9 @@ quiet("nearly simultaneous pet attack", nil, function() fire("PET_ATTACK_START")
 quiet("different victim", function(mob) mob.victim="party1" end)
 quiet("late tank target", nil, function(mob) mob.victim="party1" end)
 quiet("late tank threat", nil, function(mob) mob.threat={party1=3} end)
-quiet("player threat", function(mob) mob.threat={player=3} end)
+units.player.role = "TANK"
+quiet("player tank threat", function(mob) mob.threat={player=3} end)
+units.player.role = "DAMAGER"
 quiet("pet not tanking", function(mob) mob.threat={pet=1} end)
 quiet("joining existing fight", function()
     units.party1.combat=true
@@ -85,7 +102,10 @@ end)
 quiet("no mob target", function(mob) mob.victim=nil end)
 quiet("no mob", nil, function() plate(1, nil) end)
 quiet("unrelated ongoing fight", function()
+    units.pet.combat = false
+    fire("UNIT_FLAGS","nameplate1")
     tick(3)
+    units.pet.combat = true
 end)
 quiet("pet acquired target between polls", nil, function(mob)
     units.pettarget=mob
@@ -93,7 +113,9 @@ quiet("pet acquired target between polls", nil, function(mob)
     units.pettarget=nil
 end)
 quiet("conflicting pack", function()
-    plate(2, {id="tankMob",name="Other pull",combat=true,victim="party1"})
+    local other = plate(2, {id="tankMob",name="Other pull"})
+    sim.idle()
+    other.combat, other.victim = true, "party1"
 end)
 plate(2,nil)
 quiet("empty baseline", function() plate(1,nil) end, function() plate(1,chaser()) end)
@@ -117,13 +139,13 @@ quiet("replacement pet", nil, function() fire("UNIT_PET", "player") end)
 print("PASS: ordinary party pulls, conflicting or missing evidence, commands and reloads stay quiet")
 
 -- A group combat flag in the same update batch doesn't establish a lead.
+approach()
 units.party1.combat=false
 fire("UNIT_FLAGS","party1")
 units.party1.combat=true
 fire("UNIT_FLAGS","party1")
 tick(.05)
 units.pet.speed=7
-plate(1,chaser())
 entry()
 expect(3, "same-batch combat flag should not veto a proximity pull")
 units.party1.combat = false

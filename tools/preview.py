@@ -52,6 +52,7 @@ function scene(theme,view,zoom)
         sim.start()
         sim.tick(2)
         local mob = sim.plate(1,{id="scout",name="Twilight Worg"})
+        sim.idle()
         mob.combat, mob.victim = true, "pet"
         sim.fire("UNIT_FLAGS","nameplate1")
         sim.plate(1,nil)
