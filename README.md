@@ -15,7 +15,8 @@ per character, not a threat meter.
 
 ## Install
 
-Install **SwicUI** separately (1.9.1 or newer; 1.9.2 fixes drawer alignment).
+Install **SwicUI** separately. Use **1.11.0 or newer** for theme sync and
+animated settings pages.
 In WowUp, use **Install from URL**
 with the [SwicUI](https://github.com/maciekish/SwicUI) and
 [Leash Violation](https://github.com/maciekish/LeashViolation) repository URLs.
@@ -44,12 +45,15 @@ Click the gear or type **/leash settings** for a separate settings window.
 The scale slider there resizes both windows. Drag their headers independently.
 Use **Theme** for the 16 pairs of clean and illustrated styles or choose
 **Match my class**. Clicking either preview applies it immediately.
+Turn on **Theme → Use global theme** to follow the last theme picked in
+any compatible SwicUI addon. Turn it off to restore Leash Violation’s
+own theme. This switch applies across characters.
 
 **Sound** lets you select and preview Raid warning (default), Boss warning,
 Ready check, Map ping, Alarm clock, PvP queue, or Off. **General** has a
 separate on-screen warning switch, a test alert that never changes history,
 and an optional minimap button (left-click for history, right-click for settings).
-Muting both alert channels does not turn off logging. Settings are per character.
+Muting both alert channels does not turn off logging. Alert settings are per character.
 
 ## What counts as a pull?
 
