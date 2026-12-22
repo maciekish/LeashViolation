@@ -52,6 +52,10 @@ Turn on **Theme → Use global theme** to follow the last theme picked in
 any compatible SwicUI addon. Turn it off to restore Leash Violation’s
 own theme. This switch applies across characters.
 
+**Language** changes pull alerts, settings and history. With SwicUI 1.12.0
+or newer, the choice applies to all compatible addons on this character.
+Select **Automatic** to follow the game language.
+
 **Sound** lets you select and preview Raid warning (default), Boss warning,
 Ready check, Map ping, Alarm clock, PvP queue, or Off. **General** has a
 separate on-screen warning switch, a test alert that never changes history,
