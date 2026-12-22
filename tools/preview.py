@@ -77,6 +77,7 @@ function scene(theme,view,zoom)
             local gap=f.viewport:GetBottom()-sel:GetBottom()
             if gap>0 then f:Fire("OnMouseWheel",-math.ceil(gap/sel:GetHeight())) end
         end
+        f.viewport:Fire("OnUpdate",.25)
     end
     return sim.wow.frames
 end

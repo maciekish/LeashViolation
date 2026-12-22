@@ -58,6 +58,16 @@ assert(db.x==27 and db.settingsPosition.anchor=="CENTER")
 print("PASS: original history and position, gear and settings-only shared scale")
 
 nav("Theme")
+if SwicUI.bindThemes then
+    assert(not row("themeSync").data.on)
+    row("parchment").clean:Click()
+    row("themeSync"):Click()
+    row("auto").art:Click()
+    assert(row("themeSync").data.on and row("auto").data.on)
+    assert(db.theme=="parchment" and settings.theme.id=="HUNTER:art" and main.theme.id=="HUNTER:art")
+    row("themeSync"):Click()
+    assert(not row("themeSync").data.on and settings.theme.id=="parchment" and main.theme.id=="parchment")
+end
 local count = 0
 for _, theme in ipairs(SwicUI.themes) do
     local card = row(theme.id)

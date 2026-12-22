@@ -40,7 +40,7 @@ local pages = {
     {key="Sound", name="Sound"},
 }
 
-local function themeGroups(db, active, class)
+local function themeGroups(follow, active, class)
     local byID, groups = {}, {}
     for _, theme in ipairs(UI.themes) do byID[theme.id] = theme end
     local function section(name, ids)
@@ -50,7 +50,7 @@ local function themeGroups(db, active, class)
             local theme = byID[auto and class or key]
             if theme then
                 local variant = UI.variants[theme.id]
-                local match = auto == (db.classTheme == true and byID[class] ~= nil)
+                local match = auto == (follow == true and byID[class] ~= nil)
                 local art = match and active == variant.id
                 rows[#rows+1] = {
                     key=key, label=auto and "Match my class" or theme.name, search=theme.name,
@@ -71,7 +71,7 @@ end
 function addon.settings(saved, host, opts, class)
     db = saved
     local showMinimap = host.ui.minimap(db, opts.open)
-    local f, selected
+    local f, selected, sync
     local pos = db.settingsPosition or {anchor="CENTER", x=0, y=0}
     db.settingsPosition = pos
     pos.enabled, pos.scalePercent, pos.theme = {drawer=false}, db.scalePercent, host.theme.id
@@ -94,7 +94,10 @@ function addon.settings(saved, host, opts, class)
             {key="drawer", label="Drawer mode", detail="Off: open history in a window", on=db.enabled.drawer},
             {key="minimap", label="Minimap button", detail="Right-click for settings", on=db.enabled.minimap},
         }}
-        local themes = {key="Theme", name="Theme", children=themeGroups(db, host.theme.id, class)}
+        local follow = db.classTheme
+        if sync then follow=sync.follow end
+        local themes = {key="Theme", name="Theme", children=themeGroups(follow, host.theme.id, class)}
+        if sync then table.insert(themes.children[1].rows,1,sync:Row()) end
         local audio = {key="Sound", name="Sound", rows=choices}
         local first = f:Layout(2, false, "Settings")
         local start, query = f:LayoutSearch(first, true)
@@ -113,9 +116,12 @@ function addon.settings(saved, host, opts, class)
         draw()
     end
     local function click(row, _, artistic)
-        if row.preview then
-            db.classTheme = row.key == "auto"
+        if row.key=="themeSync" then
+            sync:Toggle()
+        elseif row.preview then
             local id = (artistic and row.variant or row.preview).id
+            if sync then return sync:Pick(id,row.key=="auto") end
+            db.classTheme = row.key == "auto"
             host:SetTheme(id)
             f:SetTheme(id)
         elseif row.key == "drawer" then
@@ -144,5 +150,6 @@ function addon.settings(saved, host, opts, class)
         open=open, select=open, redraw=draw, sidebar=selectPage, click=click,
         scaleChanged=function(n) db.scalePercent=n; host:Resize() end,
     }, pos)
+    if UI.bindThemes then sync=UI.bindThemes(host,f,db,class) end
     return open
 end
