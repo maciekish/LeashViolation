@@ -4,7 +4,7 @@
 ## Author: maciekish
 ## X-Website: https://github.com/maciekish/LeashViolation
 ## IconTexture: Interface\AddOns\LeashViolation\Paw
-## Version: 1.2.0
+## Version: 1.2.1
 ## Dependencies: SwicUI
 ## SavedVariablesPerCharacter: LeashViolationDB
 

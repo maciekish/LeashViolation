@@ -89,7 +89,7 @@ local function petVictim(target)
     if UnitIsMinion(target) or UnitPlayerControlled(target) then
         if not UnitPlayerOrPetInParty(target) then return false end
         if readable(UnitIsOwnerOrControllerOfUnit("player", target)) == false then return false end
-        if UnitAffectingCombat("pet") then return true end
+        if UnitAffectingCombat("pet") then return true, "controlled" end
     end
 end
 
@@ -113,20 +113,20 @@ local function role(unit)
     return readable(UnitGroupRolesAssigned(unit))
 end
 
-local function reportable(source)
-    if owners[source] then return true end
+local function roleVeto(source)
+    if owners[source] then return end
     local assigned = role(source)
-    if assigned == "HEALER" or assigned == "DAMAGER" then return true end
-    if assigned == "TANK" then return false end
+    if assigned == "HEALER" or assigned == "DAMAGER" then return end
+    if assigned == "TANK" then return "tank" end
     -- An unknown role isn't proof of a non-tank unless someone else is marked.
     local solo = true
     for _, member in ipairs(allies) do
         if not owners[member] and member ~= source and UnitExists(member) then
-            if role(member) == "TANK" then return true end
+            if role(member) == "TANK" then return end
             solo = false
         end
     end
-    return solo and source == "player"
+    if not solo or source ~= "player" then return "unknown-role" end
 end
 
 local function threatFor(ally, unit)
@@ -139,55 +139,84 @@ local function threatFor(ally, unit)
     return status, raw, detail
 end
 
+-- Preserve the first decision, not a reconstruction after a target swap.
+-- Only public slot tokens, fixed labels and readable threat enter the trace.
+local function evidence(ally, via, veto)
+    if not trace or not trace.enabled then return end
+    return "candidate="..(ally or "unknown").." via="..via..(veto and " veto="..veto or "")
+end
+
+local function partyMatch(target)
+    local guid = readable(UnitGUID(target))
+    local restricted = false
+    for _, ally in ipairs(allies) do
+        if UnitExists(ally) then
+            local same = readable(UnitIsUnit(target, ally))
+            if same == nil then
+                restricted = true
+                if guid and readable(UnitGUID(ally)) == guid then return ally, "guid" end
+            elseif same then
+                return ally, "direct"
+            end
+        end
+    end
+    return nil, restricted and "hidden" or "unmatched"
+end
+
 -- Only for witnessed idle-to-combat transitions. A nil result can wait
 -- for a delayed victim; false closes the observation against later swaps.
-local function firstSource(unit, onPet, petStatus)
+local function firstSource(unit, onPet, petStatus, petVia)
     if onPet then
-        if competingThreat(unit, true) then return false end
-        return "pet"
+        local conflict = competingThreat(unit, true)
+        if conflict then return false, evidence("pet", petVia or "direct", "competing "..conflict) end
+        return "pet", evidence("pet", petVia or "direct")
     end
     local target = unit.."target"
     local hasTarget = UnitExists(target)
     if hasTarget then
-        local guid = readable(UnitGUID(target))
-        local restricted = false
-        for _, ally in ipairs(allies) do
-            if UnitExists(ally) then
-                local same = readable(UnitIsUnit(target, ally))
-                if same == nil then
-                    restricted = true
-                    same = guid and readable(UnitGUID(ally)) == guid
-                end
-                if same then
-                    if not reportable(ally) or (petStatus and petStatus > 0)
-                        or readable(UnitThreatSituation(ally, unit)) == 1
-                        or competingThreat(unit, true, ally) then return false end
-                    return ally
+        local ally, via = partyMatch(target)
+        if ally then
+            local veto = roleVeto(ally)
+            if not veto then
+                if petStatus and petStatus > 0 then
+                    veto = "competing other=pet:"..petStatus
+                elseif readable(UnitThreatSituation(ally, unit)) == 1 then
+                    veto = "low-threat"
+                else
+                    local conflict = competingThreat(unit, true, ally)
+                    if conflict then veto = "competing "..conflict end
                 end
             end
+            if veto then return false, evidence(ally, via, veto) end
+            return ally, evidence(ally, via)
         end
-        if not restricted then return false end
+        if via == "unmatched" then return false, evidence(nil, via, "not-party") end
     end
 
     -- Without a readable target, require one tanking unit and no
     -- competing threat. A tank's first threat is also a veto.
-    local source
+    local via = hasTarget and "threat-hidden" or "threat-none"
+    local source, level
     if petStatus and petStatus > 0 then
-        if petStatus == 1 then return false end
-        source = "pet"
+        if petStatus == 1 then return false, evidence("pet", via, "low-threat") end
+        source, level = "pet", petStatus
     end
     for _, ally in ipairs(allies) do
         if UnitExists(ally) then
             local status = threatFor(ally, unit)
             if status and status > 0 then
-                if source or status == 1 or not reportable(ally)
-                    or (hasTarget and readable(UnitIsUnit(target, ally)) == false) then return false end
-                source = ally
+                if source then return false, evidence(ally, via, "competing other="..source..":"..level) end
+                local veto = status == 1 and "low-threat" or roleVeto(ally)
+                if veto then return false, evidence(ally, via, veto) end
+                if hasTarget and readable(UnitIsUnit(target, ally)) == false then
+                    return false, evidence(ally, via, "different-victim")
+                end
+                source, level = ally, status
             end
         end
     end
-    if source then return source end
-    if hasTarget then return "hidden" end
+    if source then return source, evidence(source, via) end
+    if hasTarget then return "hidden", evidence(nil, "hidden", "hidden-target") end
 end
 
 local function record(unit, now, source)
@@ -257,7 +286,7 @@ local function priorFight(plate)
     return plate and plate.fightingSince and startedAt - plate.fightingSince > 1
 end
 
-local function decide(unit, state, now, onPet, status)
+local function decide(unit, state, now, onPet, status, petVia)
     state.first = state.first or now
     if state.summoned then return "summoned" end
     if not state.witnessed then return "unwitnessed" end
@@ -265,8 +294,10 @@ local function decide(unit, state, now, onPet, status)
     if state.groupSince then
         if now - state.groupSince > .6 then
             state.groupSince = nil
+            state.attribution = evidence(nil, "none", "window-expired")
         else
-            local source = firstSource(unit, onPet, status)
+            local source, attribution = firstSource(unit, onPet, status, petVia)
+            state.attribution = attribution
             if source == false then return "other-victim" end
             if source == "pet" or source == "hidden" then
                 -- Don't blame a party member on a later swap. Keep the original
@@ -323,7 +354,7 @@ local function witnessPull(unit, state, plate, guid, fighting, now)
         if state.first or not continuous then state.idleSince = preIdle or now end
         if plate or not continuous then state.witness = unit end
         state.idleAt, state.first, state.closed, state.groupSince = now, nil, nil, nil
-        state.witnessed = nil
+        state.witnessed, state.attribution = nil, nil
         if plate then plate.idleSince = state.idleSince end
     elseif not state.first then
         local since = continuous and state.idleSince or preIdle
@@ -397,9 +428,9 @@ local function observe(unit, now, event)
     if event == "SCAN" and stable and last and last.state == state
         and last.stable == stable and last.known == (guid ~= nil) then return end
 
-    local target, onPet = unit.."target", nil
+    local target, onPet, petVia = unit.."target"
     local hasTarget = UnitExists(target)
-    if hasTarget then onPet = petVictim(target) end
+    if hasTarget then onPet, petVia = petVictim(target) end
     local status, threat, detail
     if UnitExists("pet") then
         if fighting and not state.closed and onPet == nil then
@@ -410,7 +441,7 @@ local function observe(unit, now, event)
         end
     end
     if not untracked and fighting and not state.closed then
-        state.closed = decide(unit, state, now, onPet, status)
+        state.closed = decide(unit, state, now, onPet, status, petVia)
     end
     if opening and fighting and not untracked and state.witnessed and not state.summoned
         and not next(packs) and state.first - startedAt < 1 then
@@ -419,7 +450,14 @@ local function observe(unit, now, event)
     if debug then
         if not state.id and not untracked then serial = serial + 1; state.id = serial end
         local victim = not hasTarget and "none" or onPet == nil and "hidden" or onPet and "pet" or "other"
-        if victim == "other" and readable(UnitIsUnit(target, "player")) then victim = "player" end
+        -- This sample may be later than the decision (or have no usable
+        -- mob ID at all). Never feed this lookup back into attribution.
+        if dungeon and hasTarget and not onPet and fighting then
+            local ally, via = partyMatch(target)
+            victim = ally or (via == "hidden" and "hidden" or "other")
+        elseif victim == "other" and readable(UnitIsUnit(target, "player")) then
+            victim = "player"
+        end
         local evidence = status and tostring(status) or issecretvalue and issecretvalue(threat) and "hidden" or "nil"
         local first = state.first and (state.witnessed and "idle" or "unseen") or "-"
         local result = untracked and "no-id" or not fighting and "idle" or not state.first and "pending"
@@ -430,6 +468,7 @@ local function observe(unit, now, event)
         if issecretvalue and issecretvalue(threat) then
             line = line.." simple=hidden detail="..(issecretvalue(detail) and "hidden" or tostring(detail))
         end
+        if state.attribution then line = line.." "..state.attribution end
         local sample = changed(unit, event, line)
         sample.state, sample.stable, sample.known = state, stable, guid ~= nil
     end
@@ -547,11 +586,15 @@ local function rememberPlate(unit)
         -- The mob's combat event can precede our own. Preserve an early veto.
         if kind == "party" and plate.idleSince and not plate.summoned then
             local target = unit.."target"
-            local onPet
-            if UnitExists(target) then onPet = petVictim(target) end
+            local onPet, petVia
+            if UnitExists(target) then onPet, petVia = petVictim(target) end
             local status = UnitExists("pet") and threatFor("pet", unit)
-            local source = firstSource(unit, onPet, status)
-            if source == false or source == "hidden" then plate.idleSince = nil; return end
+            local source, attribution = firstSource(unit, onPet, status, petVia)
+            if source == false or source == "hidden" then
+                if attribution then log("PREPULL", unit.." "..attribution) end
+                plate.idleSince = nil
+                return
+            end
             return source and source ~= "pet" and source ~= "player"
         end
     end

@@ -130,6 +130,16 @@ and names, first sighting (idle vs unseen), victim, pet threat, and the
 detector's decision. A closed decision stays on subsequent observations so
 late target changes can be compared with it. Threat events can trigger a decision
 between regular scans.
+
+In dungeons, `victim` is the current target, while `candidate` records the
+party slot considered at the decision. For example, `candidate=partypet3
+via=direct veto=competing other=party1:1` means the third member’s pet
+was the first target, but the first member already had positive threat.
+`via=guid` means a readable ID confirmed a hidden comparison; `via=hidden`
+means the target could not be resolved. Threat-only matches distinguish
+a hidden target from a missing one. `PREPULL` records a veto before the
+combat scan starts. A slot identifies a unit at that moment, not a permanent
+owner or proof of who initiated the fight.
 NPC numbers are per fight (#0 is not tracked yet). Hidden values aren't
 saved, and the trace stores no GUIDs or player names. The file follows the
 same sync rules as other SavedVariables. No group messages are sent.
